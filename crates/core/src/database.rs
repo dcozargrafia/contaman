@@ -92,8 +92,20 @@ pub enum Error {
     EmptyName,
     /// Another account (or category) already has this name, ignoring case (R21).
     DuplicateName,
-    /// No account or category has the given id.
+    /// No account, category or movement has the given id.
     NotFound,
+    /// A movement amount is not a positive number of cents (R9, R17).
+    InvalidAmount,
+    /// A movement date is not a real calendar date written as `YYYY-MM-DD`.
+    InvalidDate,
+    /// The category's kind does not fit the movement type (R18).
+    WrongCategoryKind,
+    /// A transfer names the same account as origin and destination (R9).
+    SameAccount,
+    /// A movement would start using an archived account or category (R4, R6).
+    Archived,
+    /// `ajuste` movements cannot be edited (R19).
+    AdjustmentNotEditable,
 }
 
 impl fmt::Display for Error {
@@ -107,6 +119,14 @@ impl fmt::Display for Error {
             Error::EmptyName => write!(f, "the name cannot be empty"),
             Error::DuplicateName => write!(f, "that name is already in use"),
             Error::NotFound => write!(f, "not found"),
+            Error::InvalidAmount => write!(f, "the amount must be greater than zero"),
+            Error::InvalidDate => write!(f, "the date must be a real date as YYYY-MM-DD"),
+            Error::WrongCategoryKind => {
+                write!(f, "the category type does not match the movement type")
+            }
+            Error::SameAccount => write!(f, "origin and destination must be different accounts"),
+            Error::Archived => write!(f, "archived accounts and categories cannot be used"),
+            Error::AdjustmentNotEditable => write!(f, "an adjustment cannot be edited"),
         }
     }
 }
@@ -118,7 +138,13 @@ impl std::error::Error for Error {
             Error::UnsupportedSchemaVersion { .. }
             | Error::EmptyName
             | Error::DuplicateName
-            | Error::NotFound => None,
+            | Error::NotFound
+            | Error::InvalidAmount
+            | Error::InvalidDate
+            | Error::WrongCategoryKind
+            | Error::SameAccount
+            | Error::Archived
+            | Error::AdjustmentNotEditable => None,
         }
     }
 }

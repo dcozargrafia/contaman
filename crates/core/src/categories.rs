@@ -13,7 +13,7 @@ pub enum CategoryKind {
 }
 
 impl CategoryKind {
-    fn as_sql(self) -> &'static str {
+    pub(crate) fn as_sql(self) -> &'static str {
         match self {
             CategoryKind::Expense => "expense",
             CategoryKind::Income => "income",

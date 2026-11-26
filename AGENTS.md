@@ -19,7 +19,7 @@ Do not invent requirements; if the spec is silent or wrong, ask and update the s
 
 ## Current state
 
-Core has the database layer only (`Database`: open, WAL, foreign keys, `user_version` migrations, transactions; schema in `crates/core/src/database.rs`). Accounts and categories operations exist as `Database` methods (`accounts.rs`, `categories.rs`; create, edit, archive, unarchive, list; unique names, R21, via migration 2; category kind is not editable). No movements or balances yet; the UI is still placeholder.
+Core has the database layer only (`Database`: open, WAL, foreign keys, `user_version` migrations, transactions; schema in `crates/core/src/database.rs`). Accounts and categories operations exist as `Database` methods (`accounts.rs`, `categories.rs`; create, edit, archive, unarchive, list; unique names, R21, via migration 2; category kind is not editable). Movements of type gasto/ingreso/transferencia exist as `Database` methods (`movements.rs`; create, edit, delete, list; dates validated by hand as real `YYYY-MM-DD`; edit may change the type; an unchanged archived reference stays valid on edit). `ajuste`, balances and the summary are not there yet; the UI is still placeholder.
 Decided: the core layer is a Rust crate using `rusqlite` (spec §6, §7); the React UI calls it through typed Tauri commands.
 
 Structure:
