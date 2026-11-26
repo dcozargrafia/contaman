@@ -1,0 +1,7 @@
+[package]
+name = "contaman-core"
+version = "0.1.0"
+description = "contaman domain rules and data access, independent of the UI"
+edition = "2024"
+
+[dependencies]

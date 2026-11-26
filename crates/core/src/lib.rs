@@ -1,0 +1,16 @@
+//! Domain rules and data access for contaman, independent of Tauri and React.
+
+/// Name of the application, shared by every process that embeds the core.
+pub fn app_name() -> &'static str {
+    "contaman"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn app_name_is_contaman() {
+        assert_eq!(app_name(), "contaman");
+    }
+}

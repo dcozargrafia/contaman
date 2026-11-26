@@ -19,12 +19,25 @@ Do not invent requirements; if the spec is silent or wrong, ask and update the s
 
 ## Current state
 
-Only the spec exists. There is no code, and no project structure yet.
-Decided: the core layer is a Rust crate (working name `core`) using `rusqlite`; the React UI calls it through typed Tauri commands (spec §6, §7). No code yet.
+Scaffold only: placeholder content, no domain logic yet.
+Decided: the core layer is a Rust crate using `rusqlite` (spec §6, §7); the React UI calls it through typed Tauri commands.
+
+Structure:
+
+- `Cargo.toml` — workspace with members `crates/core` and `src-tauri`.
+- `crates/core` — package `contaman-core`, no Tauri dependency.
+- `src-tauri` — Tauri 2 app crate (`contaman`), depends on `contaman-core`.
+- `src` — React + TypeScript frontend (Vite, tests with vitest + Testing Library).
 
 ## Commands
 
-None yet. To be filled in when the project is scaffolded.
+Use pnpm.
+
+- `pnpm install`, `pnpm tauri dev` (run the app), `pnpm tauri build --debug --no-bundle` (compile check)
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check` (`pnpm format` to fix), `pnpm test`
+- `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`
+
+Rust needs `. "$HOME/.cargo/env"` if cargo is not on PATH. typescript is pinned to 6.x because typescript-eslint does not support 7 yet.
 
 ## Keeping this file current
 
