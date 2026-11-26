@@ -70,6 +70,15 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX movements_account ON movements (account_id);
     CREATE INDEX movements_destination ON movements (destination_account_id);
     ",
+    // v2: unique names (R21). NOCASE makes "Bank" and "bank" collide (ASCII letters only);
+    // archived rows are indexed too, so unarchiving never creates a duplicate. The
+    // operations store the trimmed name, so surrounding spaces never reach the index.
+    // Fails on a file that already holds duplicates; none exist before the account and
+    // category operations (v1 had no way to create them).
+    "
+    CREATE UNIQUE INDEX accounts_name ON accounts (name COLLATE NOCASE);
+    CREATE UNIQUE INDEX categories_name ON categories (name COLLATE NOCASE);
+    ",
 ];
 
 /// Error returned by the database layer.
@@ -79,6 +88,12 @@ pub enum Error {
     Sqlite(rusqlite::Error),
     /// The file was written by a newer contaman than this build understands.
     UnsupportedSchemaVersion { found: usize, supported: usize },
+    /// An account or category name is empty once surrounding whitespace is trimmed.
+    EmptyName,
+    /// Another account (or category) already has this name, ignoring case (R21).
+    DuplicateName,
+    /// No account or category has the given id.
+    NotFound,
 }
 
 impl fmt::Display for Error {
@@ -89,6 +104,9 @@ impl fmt::Display for Error {
                 f,
                 "database schema version {found} is newer than the supported version {supported}"
             ),
+            Error::EmptyName => write!(f, "the name cannot be empty"),
+            Error::DuplicateName => write!(f, "that name is already in use"),
+            Error::NotFound => write!(f, "not found"),
         }
     }
 }
@@ -97,7 +115,10 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Error::Sqlite(err) => Some(err),
-            Error::UnsupportedSchemaVersion { .. } => None,
+            Error::UnsupportedSchemaVersion { .. }
+            | Error::EmptyName
+            | Error::DuplicateName
+            | Error::NotFound => None,
         }
     }
 }
@@ -248,6 +269,35 @@ mod tests {
 
         assert_eq!(count(&db, "accounts"), 2);
         assert_eq!(pragma_i64(&db, "user_version"), MIGRATIONS.len() as i64);
+    }
+
+    #[test]
+    fn opening_a_v1_file_upgrades_it_to_v2_keeping_its_data() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute(
+            "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100)",
+            [],
+        )
+        .unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        drop(conn);
+
+        let db = Database::open(&path).unwrap();
+
+        assert_eq!(pragma_i64(&db, "user_version"), 2);
+        assert_eq!(count(&db, "accounts"), 1);
+    }
+
+    #[test]
+    fn foreign_keys_stay_enforced_after_a_transaction() {
+        let (_dir, mut db) = open_temp();
+
+        db.transaction(|_tx| Ok::<(), Error>(())).unwrap();
+
+        assert_eq!(pragma_i64(&db, "foreign_keys"), 1);
     }
 
     #[test]

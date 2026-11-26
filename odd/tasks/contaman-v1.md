@@ -7,7 +7,7 @@ Branch: feat/v1. One commit per task.
 
 - **S1** Scaffold: Tauri 2 + React + TypeScript (Vite) app and a Cargo workspace with a `core` crate independent of the UI. Formatting, linting, type checking and tests runnable on both sides (cargo fmt, clippy, cargo test; eslint, prettier, tsc, vitest). README.md and AGENTS.md list the real commands (AGENTS.md rule: "Update AGENTS.md and README.md in the same change whenever the stack, commands, structure, or rules change.").
 - **S2** Database in `core`: initial schema, migrations, WAL mode, transactions. Spec rules R1, R2; architecture constraints in docs/spec-v1.md §6.
-- **S3** Accounts and categories in `core`: create, edit, archive, unarchive, list. Spec rules R3, R4, R5, R6, R20.
+- **S3** Accounts and categories in `core`: create, edit, archive, unarchive, list. Spec rules R3, R4, R5, R6, R20, R21.
 - **S4** Movements in `core` (gasto, ingreso, transferencia): create, edit, delete with validations. Spec rules R7, R9, R10, R17, R18.
 - **S5** Balances and adjustments in `core`. Spec rules R8, R11, R12, R19.
 - **S6** Monthly summary in `core`. Spec rules R13, R14, R15.
@@ -19,7 +19,7 @@ Branch: feat/v1. One commit per task.
 ## Tasks
 
 - [x] T1 — S1 — writer — commit: d9bb4fa
-- [ ] T2 — S2 — writer (Risk: item 1, database format) — commit: pending
+- [x] T2 — S2 — writer (Risk: item 1, database format) — commit: f3fde7f
 - [ ] T3 — S3 — writer — commit: pending
 - [ ] T4 — S4 — writer — commit: pending
 - [ ] T5 — S5 — writer — commit: pending
@@ -37,3 +37,5 @@ Branch: feat/v1. One commit per task.
 - **L4** T1 verified: writer checks plus parent re-run of `pnpm install --frozen-lockfile`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `pnpm tauri build --debug --no-bundle` all exit 0; independent verifier found no defect (CSP advisory). Native review could not run: lens_context_budget_exceeded (Cargo.lock 4579 + pnpm-lock.yaml 2437 lines).
 - **L5** (user, on how to close T1): "Desactivar la revisión automática en este clon" — receipt-driven review disabled for this clone (`gentle-ai review mode disable --scope clone`).
 - **L6** (user, on the CSP): "En T7, junto con los commands (Recomendado)" — S7 extended with the CSP requirement.
+- **L7** T2 verified: parent re-ran `cargo test -p contaman-core` (12 passed); independent verifier PASS (schema probes all rejected, no unwrap in library code). Gaps noted: no test that foreign keys stay on after `transaction()`; no test that a failing migration rolls back; `date` GLOB checks shape only, so T4 must validate real calendar dates; names had no uniqueness. Writer had no observed pre-implementation RED (disk filled); one mutation check observed.
+- **L8** (user, on duplicate names): "No, el nombre es único (Recomendado)" — added R21; T3 adds a migration with unique indexes.

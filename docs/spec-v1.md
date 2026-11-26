@@ -61,6 +61,7 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R3.** Multiple accounts are allowed; each has an opening balance.
 - **R4.** Accounts are never hard-deleted; they are archived. Archived accounts are hidden when creating new movements; their history is kept. Archived accounts can be unarchived (see R20).
 - **R20.** Archived accounts and categories can be unarchived (restored).
+- **R21.** Account names are unique, and category names are unique. Archived accounts and categories count, so unarchiving never creates a duplicate.
 
 **Categories**
 

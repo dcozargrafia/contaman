@@ -1,7 +1,13 @@
 //! Domain rules and data access for contaman, independent of Tauri and React.
 
+mod accounts;
+mod categories;
+mod common;
 mod database;
 
+pub use accounts::Account;
+pub use categories::{Category, CategoryKind};
+pub use common::Listing;
 pub use database::{Database, Error};
 
 /// Name of the application, shared by every process that embeds the core.

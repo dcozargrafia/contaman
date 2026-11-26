@@ -4,7 +4,7 @@ contaman is a very simple personal-finance desktop app. It is a local native app
 
 ## Status
 
-Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate, both with placeholder content only. No domain logic yet.
+Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer and accounts/categories operations; no movements or balances yet, and the UI is still a placeholder.
 
 ## Stack
 
