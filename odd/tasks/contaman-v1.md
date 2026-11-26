@@ -11,14 +11,14 @@ Branch: feat/v1. One commit per task.
 - **S4** Movements in `core` (gasto, ingreso, transferencia): create, edit, delete with validations. Spec rules R7, R9, R10, R17, R18.
 - **S5** Balances and adjustments in `core`. Spec rules R8, R11, R12, R19.
 - **S6** Monthly summary in `core`. Spec rules R13, R14, R15.
-- **S7** Typed Tauri commands exposing `core` to React.
+- **S7** Typed Tauri commands exposing `core` to React. Also set a strict Content Security Policy in src-tauri/tauri.conf.json (currently "csp": null), tested with the real IPC connection.
 - **S8** UI: accounts view with balances and categories management. Spec R16 and docs/spec-v1.md §5.
 - **S9** UI: movements list and forms. docs/spec-v1.md §5.
 - **S10** UI: monthly summary view. docs/spec-v1.md §5, R13–R15.
 
 ## Tasks
 
-- [ ] T1 — S1 — writer — commit: pending
+- [x] T1 — S1 — writer — commit: d9bb4fa
 - [ ] T2 — S2 — writer (Risk: item 1, database format) — commit: pending
 - [ ] T3 — S3 — writer — commit: pending
 - [ ] T4 — S4 — writer — commit: pending
@@ -34,3 +34,6 @@ Branch: feat/v1. One commit per task.
 - **L1** (user, approving the proposed 10-unit plan T1–T10 with core in Rust): "ok"
 - **L2** (user, earlier): "haz el commit, crea un Readme y un Agents.md basicos que debemos ir actualizando confirme avancemos"
 - **L3** Decision: core layer in Rust (rusqlite), recorded in docs/spec-v1.md §6–§7, committed with this document as the first commit on feat/v1.
+- **L4** T1 verified: writer checks plus parent re-run of `pnpm install --frozen-lockfile`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `pnpm tauri build --debug --no-bundle` all exit 0; independent verifier found no defect (CSP advisory). Native review could not run: lens_context_budget_exceeded (Cargo.lock 4579 + pnpm-lock.yaml 2437 lines).
+- **L5** (user, on how to close T1): "Desactivar la revisión automática en este clon" — receipt-driven review disabled for this clone (`gentle-ai review mode disable --scope clone`).
+- **L6** (user, on the CSP): "En T7, junto con los commands (Recomendado)" — S7 extended with the CSP requirement.
