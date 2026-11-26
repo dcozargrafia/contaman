@@ -20,7 +20,7 @@ Do not invent requirements; if the spec is silent or wrong, ask and update the s
 ## Current state
 
 Only the spec exists. There is no code, and no project structure yet.
-The location of the core layer (Tauri Rust side vs shared TypeScript module) is an open decision (spec §9).
+Decided: the core layer is a Rust crate (working name `core`) using `rusqlite`; the React UI calls it through typed Tauri commands (spec §6, §7). No code yet.
 
 ## Commands
 

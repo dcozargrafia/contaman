@@ -8,7 +8,7 @@ Specification phase — no code yet.
 
 ## Planned stack
 
-Tauri 2 + React + TypeScript + SQLite.
+Tauri 2 + React + TypeScript + SQLite. Domain rules and data access live in a Rust core crate (`rusqlite`); the UI is React + TypeScript and calls the core through Tauri commands.
 
 ## Documentation
 
