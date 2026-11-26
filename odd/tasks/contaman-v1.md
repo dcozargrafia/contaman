@@ -22,7 +22,7 @@ Branch: feat/v1. One commit per task.
 - [x] T2 — S2 — writer (Risk: item 1, database format) — commit: f3fde7f
 - [x] T3 — S3 — writer — commit: 0a9356f
 - [x] T4 — S4 — writer — commit: 23a5e02
-- [ ] T5 — S5 — writer — commit: pending
+- [x] T5 — S5 — writer — commit: 80515b0
 - [ ] T6 — S6 — writer — commit: pending
 - [ ] T7 — S7 — writer — commit: pending
 - [ ] T8 — S8 — writer — commit: pending
@@ -42,3 +42,4 @@ Branch: feat/v1. One commit per task.
 - **L9** T3 verified: parent re-ran `cargo test -p contaman-core` (35 passed); independent verifier PASS. Regression tests added for self-rename, upgraded-file duplicates, archived rename and unarchive-after-rejected-create. Advisory: NOCASE folds ASCII only ("Á" ≠ "á").
 - **L10** T4 done: parent re-ran `cargo test -p contaman-core` (57 passed). Decisions: dates hand-validated (no dependency); edit may change type among gasto/ingreso/transferencia; an unchanged archived reference stays valid on edit, switching to an archived one is rejected; list order `date DESC, id DESC`; T4 hides ajuste rows from `list_movements`, rejects editing them (R19) and returns NotFound on deleting them, so T5 must take over ajuste listing and deletion. `list_movements` is unfiltered and unpaginated (filters left to T6/T9).
 - **L11** Commit slice boundary: feat/v1 is past ~400 authored lines (T1–T4 ≈ 2500); split into chained PRs at publish time.
+- **L12** T5 done: parent re-ran `cargo test -p contaman-core` (75 passed) and read the balance SQL. Decisions: the adjustment compares against the current balance (all movements, any date) inside one IMMEDIATE transaction; a zero difference creates nothing (`Ok(None)`); archived accounts cannot be adjusted; all-account balances include archived accounts; ajuste rows are listed with their signed amount and can be deleted but not edited (R19).

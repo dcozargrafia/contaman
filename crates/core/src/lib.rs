@@ -6,6 +6,7 @@ mod categories;
 mod common;
 mod database;
 mod movements;
+mod summary;
 
 pub use accounts::Account;
 pub use balances::AccountBalance;
@@ -13,6 +14,7 @@ pub use categories::{Category, CategoryKind};
 pub use common::Listing;
 pub use database::{Database, Error};
 pub use movements::{Movement, MovementData, MovementKind};
+pub use summary::{CategoryTotal, MonthlySummary};
 
 /// Name of the application, shared by every process that embeds the core.
 pub fn app_name() -> &'static str {

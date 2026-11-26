@@ -109,6 +109,8 @@ pub enum Error {
     /// An `ajuste` can only come from entering the real balance, never from creating or
     /// editing a movement (R8, R19).
     AdjustmentNotAllowed,
+    /// A summary month is not 1-12 or its year is not 0-9999.
+    InvalidMonth,
     /// A computed amount does not fit in an `i64` number of cents.
     AmountOutOfRange,
 }
@@ -135,6 +137,7 @@ impl fmt::Display for Error {
             Error::AdjustmentNotAllowed => {
                 write!(f, "an adjustment is created by entering the real balance")
             }
+            Error::InvalidMonth => write!(f, "the month must be 1-12 of a year from 0 to 9999"),
             Error::AmountOutOfRange => write!(f, "the amount is too large"),
         }
     }
@@ -155,6 +158,7 @@ impl std::error::Error for Error {
             | Error::Archived
             | Error::AdjustmentNotEditable
             | Error::AdjustmentNotAllowed
+            | Error::InvalidMonth
             | Error::AmountOutOfRange => None,
         }
     }
