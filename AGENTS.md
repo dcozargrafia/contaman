@@ -19,15 +19,23 @@ Do not invent requirements; if the spec is silent or wrong, ask and update the s
 
 ## Current state
 
-Core has the database layer only (`Database`: open, WAL, foreign keys, `user_version` migrations, transactions; schema in `crates/core/src/database.rs`). Accounts and categories operations exist as `Database` methods (`accounts.rs`, `categories.rs`; create, edit, archive, unarchive, list; unique names, R21, via migration 2; category kind is not editable). Movements exist as `Database` methods (`movements.rs`; create, edit, delete, list; dates validated by hand as real `YYYY-MM-DD`; edit may change the type among gasto/ingreso/transferencia; an unchanged archived reference stays valid on edit; `list_movements` includes `ajuste`, which can be deleted but never created or edited there). Balances and adjustments exist as `Database` methods (`balances.rs`; `account_balance`, `account_balances` including archived accounts, and `adjust_balance`, which returns `Ok(None)` when the real balance already matches). The monthly summary exists as `Database::monthly_summary(year, month)` (`summary.rs`; income, expenses, net, a separate signed ajustes line that net excludes, and a per-category breakdown including archived categories; transfers excluded; invalid month is `Error::InvalidMonth`). The UI is still placeholder.
+Core has the database layer only (`Database`: open, WAL, foreign keys, `user_version` migrations, transactions; schema in `crates/core/src/database.rs`). Accounts and categories operations exist as `Database` methods (`accounts.rs`, `categories.rs`; create, edit, archive, unarchive, list; unique names, R21, via migration 2; category kind is not editable). Movements exist as `Database` methods (`movements.rs`; create, edit, delete, list; dates validated by hand as real `YYYY-MM-DD`; edit may change the type among gasto/ingreso/transferencia; an unchanged archived reference stays valid on edit; `list_movements` includes `ajuste`, which can be deleted but never created or edited there). Balances and adjustments exist as `Database` methods (`balances.rs`; `account_balance`, `account_balances` including archived accounts, and `adjust_balance`, which returns `Ok(None)` when the real balance already matches). The monthly summary exists as `Database::monthly_summary(year, month)` (`summary.rs`; income, expenses, net, a separate signed ajustes line that net excludes, and a per-category breakdown including archived categories; transfers excluded; invalid month is `Error::InvalidMonth`). The Tauri app exposes every operation the UI needs as a thin typed command (`src-tauri/src/commands.rs`; no business rules); the UI is still placeholder.
 Decided: the core layer is a Rust crate using `rusqlite` (spec §6, §7); the React UI calls it through typed Tauri commands.
+
+App layer (T7):
+
+- The database is `contaman.db` in the Tauri app data directory (`app.path().app_data_dir()`), created at startup and kept in managed state behind a `Mutex` (`src-tauri/src/state.rs`). A startup failure is stored, not panicked: every command then fails with code `startup_failed`.
+- Commands return `{ code, message }` errors: one stable snake_case code per `contaman_core::Error` variant (`src-tauri/src/error.rs`; the `From` impl has no wildcard arm, so a new variant must get a code). The Sqlite detail goes to stderr, never to the UI.
+- JSON shapes live in `src-tauri/src/dto.rs` (core has no serde). The TypeScript side is hand-written in `src/api/types.ts`; `src/api/contract.json` is the shared fixture: a Rust test checks the serialized DTOs against it and a vitest test checks the TS types against it. Change a shape in all three.
+- The UI MUST call the core only through `src/api/index.ts` (one wrapper per command; camelCase argument keys, Tauri converts them to snake_case). Amounts are `number` cents (safe below 2^53).
+- Security: `src-tauri/tauri.conf.json` sets a strict CSP (`connect-src ipc: http://ipc.localhost`; no inline scripts or styles in production) and a looser `devCsp` for the Vite dev server. The capability `default` grants no plugin permissions: app commands registered with `invoke_handler` are not gated while the app defines no ACL manifest. Not verified at runtime yet (needs a GUI run): IPC working under the CSP.
 
 Structure:
 
 - `Cargo.toml` — workspace with members `crates/core` and `src-tauri`.
 - `crates/core` — package `contaman-core`, no Tauri dependency; SQLite database layer in `database.rs`.
 - `src-tauri` — Tauri 2 app crate (`contaman`), depends on `contaman-core`.
-- `src` — React + TypeScript frontend (Vite, tests with vitest + Testing Library).
+- `src` — React + TypeScript frontend (Vite, tests with vitest + Testing Library); `src/api` is the typed wrapper over the Tauri commands.
 
 ## Commands
 

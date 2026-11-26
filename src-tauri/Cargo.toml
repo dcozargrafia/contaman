@@ -16,3 +16,11 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 contaman-core = { path = "../crates/core" }
 tauri = { version = "2", features = [] }
+# Same serde that Tauri already uses; the DTOs in `dto.rs` and the command errors derive it.
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+# `test` gives the mock runtime, which drives the real command handlers through the IPC layer.
+tauri = { version = "2", features = ["test"] }
+serde_json = "1"
+tempfile = "3"

@@ -4,7 +4,7 @@ contaman is a very simple personal-finance desktop app. It is a local native app
 
 ## Status
 
-Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer, accounts/categories, movements (gasto, ingreso, transferencia), account balances, balance adjustments and the monthly summary; the UI is still a placeholder.
+Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer, accounts/categories, movements (gasto, ingreso, transferencia), account balances, balance adjustments and the monthly summary; the Tauri app exposes them as typed commands; the UI is still a placeholder.
 
 ## Stack
 
@@ -38,8 +38,12 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
+## Data
+
+The SQLite database is `contaman.db` in the app data directory of the OS (on macOS `~/Library/Application Support/com.contaman.app/`). It is created on first launch.
+
 ## Structure
 
 - `crates/core` — `contaman-core`: domain rules and data access (SQLite via `rusqlite`), no dependency on Tauri or React.
-- `src-tauri` — Tauri app crate; depends on `contaman-core`.
-- `src` — React + TypeScript frontend (Vite).
+- `src-tauri` — Tauri app crate; depends on `contaman-core`. Holds the typed commands, the error codes and the strict Content Security Policy (`tauri.conf.json`).
+- `src` — React + TypeScript frontend (Vite). `src/api` wraps every Tauri command with TypeScript types; the UI only talks to the core through it.

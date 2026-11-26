@@ -367,8 +367,11 @@ name = "contaman"
 version = "0.1.0"
 dependencies = [
  "contaman-core",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
+ "tempfile",
 ]
 
 [[package]]

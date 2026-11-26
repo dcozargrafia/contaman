@@ -1,0 +1,176 @@
+//! One thin Tauri command per core operation. They hold no business rules: they translate
+//! the arguments, call the core and map its error (see `error.rs`). JavaScript passes
+//! camelCase argument keys; Tauri converts them to the snake_case parameters below.
+
+use contaman_core::Error as CoreError;
+use tauri::{State, ipc::Invoke};
+
+use crate::dto::{
+    Account, AccountBalance, Category, CategoryKind, Listing, MonthlySummary, Movement,
+    MovementData,
+};
+use crate::error::ApiError;
+use crate::state::AppState;
+
+type ApiResult<T> = Result<T, ApiError>;
+
+#[tauri::command]
+async fn list_accounts(state: State<'_, AppState>, listing: Listing) -> ApiResult<Vec<Account>> {
+    state.with_database(|db| {
+        Ok(db
+            .list_accounts(listing.into())?
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    })
+}
+
+#[tauri::command]
+async fn create_account(
+    state: State<'_, AppState>,
+    name: String,
+    opening_balance: i64,
+) -> ApiResult<Account> {
+    state.with_database(|db| Ok(db.create_account(&name, opening_balance)?.into()))
+}
+
+#[tauri::command]
+async fn edit_account(
+    state: State<'_, AppState>,
+    id: i64,
+    name: String,
+    opening_balance: i64,
+) -> ApiResult<Account> {
+    state.with_database(|db| Ok(db.edit_account(id, &name, opening_balance)?.into()))
+}
+
+#[tauri::command]
+async fn archive_account(state: State<'_, AppState>, id: i64) -> ApiResult<()> {
+    state.with_database(|db| db.archive_account(id))
+}
+
+#[tauri::command]
+async fn unarchive_account(state: State<'_, AppState>, id: i64) -> ApiResult<()> {
+    state.with_database(|db| db.unarchive_account(id))
+}
+
+#[tauri::command]
+async fn list_categories(
+    state: State<'_, AppState>,
+    listing: Listing,
+    kind: Option<CategoryKind>,
+) -> ApiResult<Vec<Category>> {
+    state.with_database(|db| {
+        Ok(db
+            .list_categories(listing.into(), kind.map(Into::into))?
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    })
+}
+
+#[tauri::command]
+async fn create_category(
+    state: State<'_, AppState>,
+    name: String,
+    kind: CategoryKind,
+) -> ApiResult<Category> {
+    state.with_database(|db| Ok(db.create_category(&name, kind.into())?.into()))
+}
+
+#[tauri::command]
+async fn edit_category(state: State<'_, AppState>, id: i64, name: String) -> ApiResult<Category> {
+    state.with_database(|db| Ok(db.edit_category(id, &name)?.into()))
+}
+
+#[tauri::command]
+async fn archive_category(state: State<'_, AppState>, id: i64) -> ApiResult<()> {
+    state.with_database(|db| db.archive_category(id))
+}
+
+#[tauri::command]
+async fn unarchive_category(state: State<'_, AppState>, id: i64) -> ApiResult<()> {
+    state.with_database(|db| db.unarchive_category(id))
+}
+
+#[tauri::command]
+async fn list_movements(state: State<'_, AppState>) -> ApiResult<Vec<Movement>> {
+    state.with_database(|db| Ok(db.list_movements()?.into_iter().map(Into::into).collect()))
+}
+
+#[tauri::command]
+async fn create_movement(state: State<'_, AppState>, data: MovementData) -> ApiResult<Movement> {
+    state.with_database(|db| Ok(db.create_movement(&data.into())?.into()))
+}
+
+#[tauri::command]
+async fn edit_movement(
+    state: State<'_, AppState>,
+    id: i64,
+    data: MovementData,
+) -> ApiResult<Movement> {
+    state.with_database(|db| Ok(db.edit_movement(id, &data.into())?.into()))
+}
+
+#[tauri::command]
+async fn delete_movement(state: State<'_, AppState>, id: i64) -> ApiResult<()> {
+    state.with_database(|db| db.delete_movement(id))
+}
+
+#[tauri::command]
+async fn account_balances(state: State<'_, AppState>) -> ApiResult<Vec<AccountBalance>> {
+    state.with_database(|db| Ok(db.account_balances()?.into_iter().map(Into::into).collect()))
+}
+
+/// `null` when the real balance already matches: nothing to adjust.
+#[tauri::command]
+async fn adjust_balance(
+    state: State<'_, AppState>,
+    account_id: i64,
+    real_balance: i64,
+    date: String,
+    note: Option<String>,
+) -> ApiResult<Option<Movement>> {
+    state.with_database(|db| {
+        Ok(db
+            .adjust_balance(account_id, real_balance, &date, note)?
+            .map(Into::into))
+    })
+}
+
+/// Year and month arrive as plain numbers so any value outside the core's `u16`/`u8` range
+/// is reported as `invalid_month`, like an out-of-range one, instead of a Tauri argument error.
+#[tauri::command]
+async fn monthly_summary(
+    state: State<'_, AppState>,
+    year: i64,
+    month: i64,
+) -> ApiResult<MonthlySummary> {
+    let year = u16::try_from(year).map_err(|_| CoreError::InvalidMonth)?;
+    let month = u8::try_from(month).map_err(|_| CoreError::InvalidMonth)?;
+    state.with_database(|db| Ok(db.monthly_summary(year, month)?.into()))
+}
+
+/// The handler that dispatches every command of the app (also used with the mock runtime
+/// in tests).
+pub fn handler<R: tauri::Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        list_accounts,
+        create_account,
+        edit_account,
+        archive_account,
+        unarchive_account,
+        list_categories,
+        create_category,
+        edit_category,
+        archive_category,
+        unarchive_category,
+        list_movements,
+        create_movement,
+        edit_movement,
+        delete_movement,
+        account_balances,
+        adjust_balance,
+        monthly_summary,
+    ]
+}
