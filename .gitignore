@@ -1,0 +1,16 @@
+# Local agent skill-registry cache
+.atl/
+
+# OS
+.DS_Store
+
+# Build output and dependencies
+node_modules/
+dist/
+target/
+
+# Local SQLite data must never be committed
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
