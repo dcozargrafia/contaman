@@ -206,6 +206,47 @@ mod tests {
     }
 
     #[test]
+    fn a_category_can_be_renamed_changing_only_its_letter_case() {
+        let (_dir, mut db) = open_temp();
+        let id = db
+            .create_category("food", CategoryKind::Expense)
+            .unwrap()
+            .id;
+
+        db.edit_category(id, "FOOD").unwrap();
+
+        assert_eq!(names(&db, Listing::All, None), vec!["FOOD"]);
+    }
+
+    #[test]
+    fn editing_a_category_to_its_own_exact_name_succeeds() {
+        let (_dir, mut db) = open_temp();
+        let id = db
+            .create_category("Food", CategoryKind::Expense)
+            .unwrap()
+            .id;
+
+        let edited = db.edit_category(id, "Food").unwrap();
+
+        assert_eq!(edited.name, "Food");
+    }
+
+    #[test]
+    fn unarchiving_after_a_rejected_duplicate_create_leaves_a_single_category() {
+        let (_dir, mut db) = open_temp();
+        let id = db.create_category("Cash", CategoryKind::Income).unwrap().id;
+        db.archive_category(id).unwrap();
+
+        assert!(matches!(
+            db.create_category("cash", CategoryKind::Income),
+            Err(Error::DuplicateName)
+        ));
+        db.unarchive_category(id).unwrap();
+
+        assert_eq!(names(&db, Listing::All, None), vec!["Cash"]);
+    }
+
+    #[test]
     fn an_archived_category_leaves_the_active_list_but_stays_in_the_full_list() {
         let (_dir, mut db) = open_temp();
         let id = db.create_category("Old", CategoryKind::Income).unwrap().id;

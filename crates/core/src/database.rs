@@ -292,6 +292,27 @@ mod tests {
     }
 
     #[test]
+    fn an_upgraded_v1_file_rejects_a_duplicate_account_name() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute(
+            "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100)",
+            [],
+        )
+        .unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        drop(conn);
+        let mut db = Database::open(&path).unwrap();
+
+        let result = db.create_account("bank", 5);
+
+        assert!(matches!(result, Err(Error::DuplicateName)));
+        assert_eq!(count(&db, "accounts"), 1);
+    }
+
+    #[test]
     fn foreign_keys_stay_enforced_after_a_transaction() {
         let (_dir, mut db) = open_temp();
 

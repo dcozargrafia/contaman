@@ -168,6 +168,46 @@ mod tests {
     }
 
     #[test]
+    fn editing_an_account_to_its_own_exact_name_succeeds() {
+        let (_dir, mut db) = open_temp();
+        let id = db.create_account("Bank", 100).unwrap().id;
+
+        let edited = db.edit_account(id, "Bank", 200).unwrap();
+
+        assert_eq!(edited.name, "Bank");
+        assert_eq!(edited.opening_balance, 200);
+    }
+
+    #[test]
+    fn renaming_an_archived_account_keeps_it_archived_with_its_opening_balance() {
+        let (_dir, mut db) = open_temp();
+        let id = db.create_account("Old", 700).unwrap().id;
+        db.archive_account(id).unwrap();
+
+        let edited = db.edit_account(id, "Older", 700).unwrap();
+
+        assert!(edited.archived);
+        assert_eq!(edited.opening_balance, 700);
+        assert!(names(&db, Listing::ActiveOnly).is_empty());
+        assert_eq!(names(&db, Listing::All), vec!["Older"]);
+    }
+
+    #[test]
+    fn unarchiving_after_a_rejected_duplicate_create_leaves_a_single_account() {
+        let (_dir, mut db) = open_temp();
+        let id = db.create_account("Cash", 0).unwrap().id;
+        db.archive_account(id).unwrap();
+
+        assert!(matches!(
+            db.create_account("cash", 0),
+            Err(Error::DuplicateName)
+        ));
+        db.unarchive_account(id).unwrap();
+
+        assert_eq!(names(&db, Listing::All), vec!["Cash"]);
+    }
+
+    #[test]
     fn an_archived_account_leaves_the_active_list_but_stays_in_the_full_list() {
         let (_dir, mut db) = open_temp();
         let id = db.create_account("Old", 700).unwrap().id;

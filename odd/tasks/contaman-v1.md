@@ -20,7 +20,7 @@ Branch: feat/v1. One commit per task.
 
 - [x] T1 — S1 — writer — commit: d9bb4fa
 - [x] T2 — S2 — writer (Risk: item 1, database format) — commit: f3fde7f
-- [ ] T3 — S3 — writer — commit: pending
+- [x] T3 — S3 — writer — commit: 0a9356f
 - [ ] T4 — S4 — writer — commit: pending
 - [ ] T5 — S5 — writer — commit: pending
 - [ ] T6 — S6 — writer — commit: pending
@@ -39,3 +39,4 @@ Branch: feat/v1. One commit per task.
 - **L6** (user, on the CSP): "En T7, junto con los commands (Recomendado)" — S7 extended with the CSP requirement.
 - **L7** T2 verified: parent re-ran `cargo test -p contaman-core` (12 passed); independent verifier PASS (schema probes all rejected, no unwrap in library code). Gaps noted: no test that foreign keys stay on after `transaction()`; no test that a failing migration rolls back; `date` GLOB checks shape only, so T4 must validate real calendar dates; names had no uniqueness. Writer had no observed pre-implementation RED (disk filled); one mutation check observed.
 - **L8** (user, on duplicate names): "No, el nombre es único (Recomendado)" — added R21; T3 adds a migration with unique indexes.
+- **L9** T3 verified: parent re-ran `cargo test -p contaman-core` (35 passed); independent verifier PASS. Regression tests added for self-rename, upgraded-file duplicates, archived rename and unarchive-after-rejected-create. Advisory: NOCASE folds ASCII only ("Á" ≠ "á").
