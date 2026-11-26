@@ -21,7 +21,7 @@ Branch: feat/v1. One commit per task.
 - [x] T1 — S1 — writer — commit: d9bb4fa
 - [x] T2 — S2 — writer (Risk: item 1, database format) — commit: f3fde7f
 - [x] T3 — S3 — writer — commit: 0a9356f
-- [ ] T4 — S4 — writer — commit: pending
+- [x] T4 — S4 — writer — commit: 23a5e02
 - [ ] T5 — S5 — writer — commit: pending
 - [ ] T6 — S6 — writer — commit: pending
 - [ ] T7 — S7 — writer — commit: pending
@@ -40,3 +40,5 @@ Branch: feat/v1. One commit per task.
 - **L7** T2 verified: parent re-ran `cargo test -p contaman-core` (12 passed); independent verifier PASS (schema probes all rejected, no unwrap in library code). Gaps noted: no test that foreign keys stay on after `transaction()`; no test that a failing migration rolls back; `date` GLOB checks shape only, so T4 must validate real calendar dates; names had no uniqueness. Writer had no observed pre-implementation RED (disk filled); one mutation check observed.
 - **L8** (user, on duplicate names): "No, el nombre es único (Recomendado)" — added R21; T3 adds a migration with unique indexes.
 - **L9** T3 verified: parent re-ran `cargo test -p contaman-core` (35 passed); independent verifier PASS. Regression tests added for self-rename, upgraded-file duplicates, archived rename and unarchive-after-rejected-create. Advisory: NOCASE folds ASCII only ("Á" ≠ "á").
+- **L10** T4 done: parent re-ran `cargo test -p contaman-core` (57 passed). Decisions: dates hand-validated (no dependency); edit may change type among gasto/ingreso/transferencia; an unchanged archived reference stays valid on edit, switching to an archived one is rejected; list order `date DESC, id DESC`; T4 hides ajuste rows from `list_movements`, rejects editing them (R19) and returns NotFound on deleting them, so T5 must take over ajuste listing and deletion. `list_movements` is unfiltered and unpaginated (filters left to T6/T9).
+- **L11** Commit slice boundary: feat/v1 is past ~400 authored lines (T1–T4 ≈ 2500); split into chained PRs at publish time.

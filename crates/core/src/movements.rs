@@ -1,5 +1,6 @@
-//! Movements of type gasto, ingreso and transferencia: create, edit, delete and list
-//! (R7, R9, R10, R17, R18). The `ajuste` type belongs to the balance operations (R8, R19).
+//! Movements: create, edit, delete and list (R7, R9, R10, R17, R18). Only gasto, ingreso
+//! and transferencia are created and edited here; an `ajuste` comes from the balance
+//! operations (R8, R19) but is listed and deleted like any other movement.
 
 use rusqlite::{OptionalExtension, Row, Transaction};
 
@@ -17,6 +18,9 @@ pub enum MovementKind {
         origin_account_id: i64,
         destination_account_id: i64,
     },
+    /// A correction of `account_id`'s balance (R8). Stored and listed, but never accepted by
+    /// `create_movement` or `edit_movement`.
+    Ajuste { account_id: i64 },
 }
 
 /// The user-provided fields of a movement.
@@ -24,7 +28,7 @@ pub enum MovementKind {
 pub struct MovementData {
     /// Calendar date as `YYYY-MM-DD`.
     pub date: String,
-    /// Positive integer cents (R17); the kind gives the sign.
+    /// Positive integer cents (R17); the kind gives the sign. Only an `Ajuste` is signed.
     pub amount: i64,
     pub note: Option<String>,
     pub kind: MovementKind,
@@ -49,8 +53,9 @@ struct Columns {
 }
 
 impl MovementKind {
-    fn columns(self) -> Columns {
-        match self {
+    /// The row values, or `AdjustmentNotAllowed` for an `ajuste`, which has its own operation.
+    fn columns(self) -> Result<Columns, Error> {
+        Ok(match self {
             MovementKind::Gasto {
                 account_id,
                 category_id,
@@ -78,7 +83,8 @@ impl MovementKind {
                 destination_account_id: Some(destination_account_id),
                 category_id: None,
             },
-        }
+            MovementKind::Ajuste { .. } => return Err(Error::AdjustmentNotAllowed),
+        })
     }
 }
 
@@ -114,6 +120,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Movement> {
             origin_account_id: account_id,
             destination_account_id,
         },
+        ("ajuste", None, None) => MovementKind::Ajuste { account_id },
         _ => return Err(invalid_column(1, "type")),
     };
     Ok(Movement {
@@ -150,7 +157,7 @@ fn is_real_date(year: u32, month: u32, day: u32) -> bool {
 }
 
 /// Accepts only `YYYY-MM-DD`: ASCII digits in exactly that layout, and a real date.
-fn validate_date(date: &str) -> Result<(), Error> {
+pub(crate) fn validate_date(date: &str) -> Result<(), Error> {
     let bytes = date.as_bytes();
     let layout_ok = bytes.len() == 10
         && bytes.iter().enumerate().all(|(i, b)| {
@@ -173,8 +180,16 @@ fn validate_date(date: &str) -> Result<(), Error> {
     }
 }
 
+/// Trims a note; a blank one is stored as no note.
+pub(crate) fn clean_note(note: Option<&str>) -> Option<&str> {
+    note.map(str::trim).filter(|note| !note.is_empty())
+}
+
 /// Checks the rules that need no database (R9, R17, dates) and returns the trimmed note.
 fn validate_fields(data: &MovementData) -> Result<Option<&str>, Error> {
+    if matches!(data.kind, MovementKind::Ajuste { .. }) {
+        return Err(Error::AdjustmentNotAllowed);
+    }
     if data.amount <= 0 {
         return Err(Error::InvalidAmount);
     }
@@ -187,11 +202,7 @@ fn validate_fields(data: &MovementData) -> Result<Option<&str>, Error> {
     {
         return Err(Error::SameAccount);
     }
-    Ok(data
-        .note
-        .as_deref()
-        .map(str::trim)
-        .filter(|note| !note.is_empty()))
+    Ok(clean_note(data.note.as_deref()))
 }
 
 /// The account must exist and, unless it is the one the movement already uses in this role
@@ -265,6 +276,7 @@ fn check_references(
             check_account(tx, origin_account_id, old_account)?;
             check_account(tx, destination_account_id, old_destination)
         }
+        MovementKind::Ajuste { .. } => Err(Error::AdjustmentNotAllowed),
     }
 }
 
@@ -277,7 +289,7 @@ impl Database {
         let note = validate_fields(data)?;
         self.transaction(|tx| {
             check_references(tx, data, None)?;
-            let c = data.kind.columns();
+            let c = data.kind.columns()?;
             tx.execute(
                 "INSERT INTO movements
                      (type, date, amount, account_id, destination_account_id, category_id, note)
@@ -324,7 +336,7 @@ impl Database {
                 return Err(Error::AdjustmentNotEditable);
             }
             check_references(tx, data, Some(&stored))?;
-            let c = data.kind.columns();
+            let c = data.kind.columns()?;
             tx.execute(
                 "UPDATE movements
                  SET type = ?1, date = ?2, amount = ?3, account_id = ?4,
@@ -345,14 +357,11 @@ impl Database {
         })
     }
 
-    /// Permanently deletes a gasto, ingreso or transferencia (R10). An `ajuste` id is
-    /// reported as not found: deleting adjustments belongs to the balance operations (R19).
+    /// Permanently deletes a movement of any type (R10). Deleting an `ajuste` is how Dani
+    /// corrects one (R19): the balance returns to what it was before the adjustment.
     pub fn delete_movement(&mut self, id: i64) -> Result<(), Error> {
         self.transaction(|tx| {
-            let deleted = tx.execute(
-                "DELETE FROM movements WHERE id = ?1 AND type <> 'ajuste'",
-                [id],
-            )?;
+            let deleted = tx.execute("DELETE FROM movements WHERE id = ?1", [id])?;
             if deleted == 0 {
                 return Err(Error::NotFound);
             }
@@ -360,14 +369,13 @@ impl Database {
         })
     }
 
-    /// Lists gasto, ingreso and transferencia movements, newest date first and, within a
+    /// Lists every movement, adjustments included, newest date first and, within a
     /// day, the most recently created first: a movements screen shows what just happened
     /// on top. Not filtered or paginated yet; the monthly summary (T6) and the UI will
     /// need that.
     pub fn list_movements(&self) -> Result<Vec<Movement>, Error> {
         let mut stmt = self.connection().prepare(&format!(
             "SELECT {COLUMNS} FROM movements
-             WHERE type <> 'ajuste'
              ORDER BY date DESC, id DESC"
         ))?;
         let movements = stmt
@@ -817,16 +825,17 @@ mod tests {
     }
 
     #[test]
-    fn an_ajuste_is_neither_listed_edited_nor_deleted_here() {
+    fn an_ajuste_cannot_be_edited_and_stays_stored() {
+        // T4 also asserted that an ajuste was hidden from the list and that deleting it was
+        // NotFound; T5 reverses both (listed and deletable, covered in balances.rs), so only
+        // the edit rejection and the unchanged row remain here.
         let mut f = fixture();
         let id = insert_ajuste(&f);
 
-        assert!(f.db.list_movements().unwrap().is_empty());
         assert!(matches!(
             f.db.edit_movement(id, &gasto(&f, "2026-03-04", 100)),
             Err(Error::AdjustmentNotEditable)
         ));
-        assert!(matches!(f.db.delete_movement(id), Err(Error::NotFound)));
 
         let ajuste_type: String =
             f.db.connection()

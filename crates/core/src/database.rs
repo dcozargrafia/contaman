@@ -106,6 +106,11 @@ pub enum Error {
     Archived,
     /// `ajuste` movements cannot be edited (R19).
     AdjustmentNotEditable,
+    /// An `ajuste` can only come from entering the real balance, never from creating or
+    /// editing a movement (R8, R19).
+    AdjustmentNotAllowed,
+    /// A computed amount does not fit in an `i64` number of cents.
+    AmountOutOfRange,
 }
 
 impl fmt::Display for Error {
@@ -127,6 +132,10 @@ impl fmt::Display for Error {
             Error::SameAccount => write!(f, "origin and destination must be different accounts"),
             Error::Archived => write!(f, "archived accounts and categories cannot be used"),
             Error::AdjustmentNotEditable => write!(f, "an adjustment cannot be edited"),
+            Error::AdjustmentNotAllowed => {
+                write!(f, "an adjustment is created by entering the real balance")
+            }
+            Error::AmountOutOfRange => write!(f, "the amount is too large"),
         }
     }
 }
@@ -144,7 +153,9 @@ impl std::error::Error for Error {
             | Error::WrongCategoryKind
             | Error::SameAccount
             | Error::Archived
-            | Error::AdjustmentNotEditable => None,
+            | Error::AdjustmentNotEditable
+            | Error::AdjustmentNotAllowed
+            | Error::AmountOutOfRange => None,
         }
     }
 }
