@@ -1,5 +1,9 @@
 //! Domain rules and data access for contaman, independent of Tauri and React.
 
+mod database;
+
+pub use database::{Database, Error};
+
 /// Name of the application, shared by every process that embeds the core.
 pub fn app_name() -> &'static str {
     "contaman"

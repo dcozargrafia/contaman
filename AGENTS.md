@@ -19,13 +19,13 @@ Do not invent requirements; if the spec is silent or wrong, ask and update the s
 
 ## Current state
 
-Scaffold only: placeholder content, no domain logic yet.
+Core has the database layer only (`Database`: open, WAL, foreign keys, `user_version` migrations, transactions; schema in `crates/core/src/database.rs`). No domain operations yet; the UI is still placeholder.
 Decided: the core layer is a Rust crate using `rusqlite` (spec §6, §7); the React UI calls it through typed Tauri commands.
 
 Structure:
 
 - `Cargo.toml` — workspace with members `crates/core` and `src-tauri`.
-- `crates/core` — package `contaman-core`, no Tauri dependency.
+- `crates/core` — package `contaman-core`, no Tauri dependency; SQLite database layer in `database.rs`.
 - `src-tauri` — Tauri 2 app crate (`contaman`), depends on `contaman-core`.
 - `src` — React + TypeScript frontend (Vite, tests with vitest + Testing Library).
 

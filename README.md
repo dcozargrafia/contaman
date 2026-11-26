@@ -40,6 +40,6 @@ cargo test --workspace
 
 ## Structure
 
-- `crates/core` — `contaman-core`: domain rules and data access, no dependency on Tauri or React.
+- `crates/core` — `contaman-core`: domain rules and data access (SQLite via `rusqlite`), no dependency on Tauri or React.
 - `src-tauri` — Tauri app crate; depends on `contaman-core`.
 - `src` — React + TypeScript frontend (Vite).
