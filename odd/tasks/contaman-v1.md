@@ -26,7 +26,7 @@ Branch: feat/v1. One commit per task.
 - [x] T6 — S6 — writer — commit: d2a5f4e
 - [x] T7 — S7 — writer (Risk: items 2, 5) — commit: 5072621 (runtime CSP/IPC proven by the GUI run in L18)
 - [x] T8 — S8 — writer — commit: bbf79ae
-- [ ] T9 — S9 — writer — commit: pending
+- [ ] T9 — S9 — writer — commit: d36c879 (runtime check pending a GUI run)
 - [ ] T10 — S10 — writer — commit: pending
 
 ## Log
@@ -49,3 +49,4 @@ Branch: feat/v1. One commit per task.
 - **L16** Design directions written to `design/v1-views/`: `01-sidebar-ledger.html`, `02-notebook-tabs.html`, `03-dashboard-cards.html` (alternatives; none chosen yet).
 - **L17** (user, choosing the design direction): "01 libro mayor" — design/v1-views/01-sidebar-ledger.html is the visual spec for T8–T10; handoff started for T8.
 - **L18** (user, after running `pnpm tauri build --debug --no-bundle` and `./target/debug/contaman`: create account BBVA 1.234,56, create an expense category, adjust the balance, restart and check persistence): "todo perfecto" — IPC under the strict production CSP and the T8 views proven at runtime; T7 and T8 closed.
+- **L19** T9: parent re-ran `pnpm test` (94 passed) and `pnpm typecheck` (clean); writer reported lint and format:check clean, RED as missing-module failure. Decisions where §5 is silent: delete asks for confirmation; client rejects unparsable/zero/negative amounts without calling the API; date uses `<input type="date">`; missing account/category shows "Elige las cuentas y la categoría del movimiento"; type change on edit resets the category to the new kind. Shared `.field` styling now also covers `select`. Commit d36c879. Runtime check pending.
