@@ -82,3 +82,135 @@ main {
     padding: 16px;
   }
 }
+
+/* Resumen mensual (design/v1-views/01-sidebar-ledger.html). */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.kpi small {
+  color: var(--mute);
+  display: block;
+}
+
+.kpi strong {
+  font-size: 1.5rem;
+}
+
+.kpi.main {
+  border-color: var(--accent);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.adjline {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--mute);
+}
+
+h2.sec {
+  font-size: 0.95rem;
+  margin: 0 0 8px;
+}
+
+.mb {
+  margin-bottom: 18px;
+}
+
+.month {
+  min-width: 8.5rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.bar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--accent);
+  min-width: 3px;
+}
+
+.bar.inc {
+  background: var(--pos);
+}
+
+td.barcell {
+  width: 34%;
+}
+
+/* Bar widths, in steps of 5%: a class instead of an inline style (strict CSP). */
+.w5 {
+  width: 5%;
+}
+.w10 {
+  width: 10%;
+}
+.w15 {
+  width: 15%;
+}
+.w20 {
+  width: 20%;
+}
+.w25 {
+  width: 25%;
+}
+.w30 {
+  width: 30%;
+}
+.w35 {
+  width: 35%;
+}
+.w40 {
+  width: 40%;
+}
+.w45 {
+  width: 45%;
+}
+.w50 {
+  width: 50%;
+}
+.w55 {
+  width: 55%;
+}
+.w60 {
+  width: 60%;
+}
+.w65 {
+  width: 65%;
+}
+.w70 {
+  width: 70%;
+}
+.w75 {
+  width: 75%;
+}
+.w80 {
+  width: 80%;
+}
+.w85 {
+  width: 85%;
+}
+.w90 {
+  width: 90%;
+}
+.w95 {
+  width: 95%;
+}
+.w100 {
+  width: 100%;
+}

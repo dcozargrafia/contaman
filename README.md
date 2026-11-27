@@ -4,7 +4,7 @@ contaman is a very simple personal-finance desktop app. It is a local native app
 
 ## Status
 
-Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer, accounts/categories, movements (gasto, ingreso, transferencia), account balances, balance adjustments and the monthly summary; the Tauri app exposes them as typed commands; the UI has the app shell with the Cuentas (balances, create, edit, archive, adjust) and Categorías views and the Movimientos view (list, create, edit, delete); Resumen is a placeholder.
+Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer, accounts/categories, movements (gasto, ingreso, transferencia), account balances, balance adjustments and the monthly summary; the Tauri app exposes them as typed commands; the UI has the app shell with the Cuentas (balances, create, edit, archive, adjust) and Categorías views and the Movimientos view (list, create, edit, delete); the Resumen mensual view (month selector, income, expenses, net, ajustes and category totals).
 
 ## Stack
 

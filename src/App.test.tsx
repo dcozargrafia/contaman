@@ -9,9 +9,20 @@ vi.mock("./api", async (importOriginal) => ({
   accountBalances: vi.fn(),
   listCategories: vi.fn(),
   listMovements: vi.fn(),
+  monthlySummary: vi.fn(),
 }));
 
 beforeEach(() => {
+  vi.mocked(api.monthlySummary).mockResolvedValue({
+    income: 120000,
+    expenses: 4250,
+    net: 115750,
+    adjustments: 0,
+    categories: [
+      { categoryId: 1, name: "Ocio", kind: "expense", total: 4250 },
+      { categoryId: 2, name: "Nómina", kind: "income", total: 120000 },
+    ],
+  });
   vi.mocked(api.listAccounts).mockResolvedValue([
     { id: 1, name: "Ahorro", openingBalance: 0, archived: false },
   ]);
@@ -72,4 +83,5 @@ it("navigates between the four sections from the sidebar", async () => {
       .getByRole("button", { name: "Resumen mensual" })
       .getAttribute("aria-current"),
   ).toBe("page");
+  expect(await screen.findByText("Gastos por categoría")).toBeTruthy();
 });
