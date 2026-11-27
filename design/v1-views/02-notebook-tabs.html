@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>contaman · Cuaderno</title><style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+body:not(.show-archived) .archived-row{display:none}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select{font:inherit;color:inherit}
+dialog{padding:0;border:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{display:grid;gap:14px;padding:22px;width:min(440px,92vw)}
+.dlg h2{margin:0;font-size:1.15rem}
+.dlg p{margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:grid;gap:5px;font-size:.85rem}
+.field input,.field select{padding:9px 10px;min-height:38px}
+fieldset{border:0;padding:0;margin:0}
+.seg{display:flex;gap:0}
+.seg label{flex:1}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;text-align:center;padding:8px 10px;cursor:pointer}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.btn{cursor:pointer;min-height:36px;padding:6px 14px}
+.hint{font-size:.8rem}
+@media (prefers-reduced-motion:no-preference){.btn{transition:background-color .12s,border-color .12s}}
+@media (max-width:680px){.grid2{grid-template-columns:1fr}}
+.w0{width:0%}.w5{width:5%}.w10{width:10%}.w15{width:15%}.w20{width:20%}.w25{width:25%}.w30{width:30%}.w35{width:35%}.w40{width:40%}.w45{width:45%}.w50{width:50%}.w55{width:55%}.w60{width:60%}.w65{width:65%}.w70{width:70%}.w75{width:75%}.w80{width:80%}.w85{width:85%}.w90{width:90%}.w95{width:95%}.w100{width:100%}
+:root{--paper:#f6f0e4;--sheet:#fffaf0;--ink:#2b2418;--mute:#6a5f4d;--rule:#d9ccb2;--accent:#8a3b1f;--accent-ink:#fff;--pos:#2f6b2f;--neg:#9c2f1c;--tab:#ece3cf}
+@media (prefers-color-scheme:dark){:root{--paper:#1d1912;--sheet:#26211a;--ink:#efe6d4;--mute:#b3a88f;--rule:#40382b;--accent:#e8a07e;--accent-ink:#2a1408;--pos:#9ad49a;--neg:#f0a08c;--tab:#2f291f}}
+body{background:var(--paper);color:var(--ink);font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:16px;line-height:1.5}
+.sans,.btn,.tabs button,.field,.seg,.hint,.lbl{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header.top{max-width:780px;margin:0 auto;padding:22px 24px 0}
+.brand{display:flex;align-items:baseline;justify-content:space-between}
+.brand b{font-size:1.6rem;font-style:italic;letter-spacing:.01em}
+.brand span{color:var(--mute);font-size:.9rem}
+.tabs{display:flex;gap:2px;margin-top:14px;border-bottom:2px solid var(--ink)}
+.tabs button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 18px;background:var(--tab);border:1px solid var(--rule);border-bottom:0;border-radius:8px 8px 0 0;font-size:.9rem;color:var(--mute);margin-bottom:-2px}
+.tabs button[aria-current=page]{background:var(--sheet);color:var(--ink);font-weight:700;border-color:var(--ink);border-bottom:2px solid var(--sheet)}
+.tabs button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{max-width:780px;margin:0 auto;padding:6px 24px 48px;background:var(--sheet);border:1px solid var(--rule);border-top:0;min-height:560px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;padding:20px 0 10px}
+h1{font-size:1.9rem;margin:0;font-weight:600}
+.lead{color:var(--mute);margin:0 0 6px}
+.tools{display:flex;gap:14px;align-items:center}
+.btn{background:transparent;border:1px solid var(--ink);border-radius:3px;cursor:pointer}
+.btn:hover{background:var(--tab)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.danger{background:var(--neg);border-color:var(--neg);color:#fff}
+.btn.link{border:0;text-decoration:underline;padding:2px 6px;min-height:28px;font-size:.85rem}
+.btn.sm{min-height:30px;padding:3px 10px;font-size:.85rem}
+.switch{font-family:-apple-system,"Segoe UI",sans-serif;font-size:.85rem;color:var(--mute);display:flex;gap:6px;align-items:center}
+.big{display:flex;justify-content:space-between;align-items:baseline;border-top:3px double var(--ink);border-bottom:1px solid var(--rule);padding:14px 0;margin:6px 0 4px}
+.big strong{font-size:2rem}
+.entries{list-style:none;margin:0;padding:0}
+.entries>li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.entries .name{font-size:1.15rem}
+.entries .amt{font-size:1.35rem;text-align:right}
+.entries .acts{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap;margin-left:-6px}
+.entries .meta{color:var(--mute);font-size:.88rem}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.stamp{font-family:-apple-system,"Segoe UI",sans-serif;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--mute);padding:1px 6px;border-radius:2px;color:var(--mute);margin-left:8px;vertical-align:middle}
+.day{font-family:-apple-system,"Segoe UI",sans-serif;font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);margin:22px 0 0;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+.mv{display:grid;grid-template-columns:1fr auto;gap:0 16px;padding:11px 0;border-bottom:1px dotted var(--rule);align-items:baseline}
+.mv .what{font-size:1.05rem}.mv .amt{text-align:right;font-size:1.1rem}
+.mv .meta{grid-column:1;color:var(--mute);font-size:.86rem}
+.mv .acts{grid-column:2;grid-row:2;display:flex;justify-content:flex-end;gap:2px}
+.kind{font-style:italic}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.cols h2,h2.sec{font-size:1.1rem;font-style:italic;margin:20px 0 0;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.entries.tight>li{padding:9px 0;grid-template-columns:1fr auto}
+.stmt{margin:0}
+.stmt div{display:flex;align-items:baseline;gap:8px;padding:6px 0}
+.stmt dt{white-space:nowrap}
+.stmt .dots{flex:1;border-bottom:2px dotted var(--rule);transform:translateY(-4px)}
+.stmt dd{margin:0}
+.stmt .total{border-top:3px double var(--ink);margin-top:6px;padding-top:10px;font-size:1.3rem;font-weight:700}
+.stmt .adj{color:var(--mute);font-style:italic}
+.bk{display:grid;grid-template-columns:140px 1fr auto;gap:12px;align-items:center;padding:5px 0}
+.bar{display:block;height:10px;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px)}
+.bar.inc{background:repeating-linear-gradient(90deg,var(--pos) 0 6px,transparent 6px 8px)}
+select.month{padding:6px 10px;border:1px solid var(--ink);background:var(--sheet);border-radius:3px;font-size:1rem}
+dialog{background:var(--sheet);color:var(--ink);border:2px solid var(--ink);border-radius:4px}
+.field input,.field select{background:var(--paper);border:1px solid var(--ink);border-radius:3px}
+.seg span{border:1px solid var(--ink)}
+.seg input:checked+span{background:var(--ink);color:var(--sheet);font-weight:700}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--mute)}
+.note{font-style:italic;color:var(--mute);font-size:.9rem;margin-top:18px}
+@media (max-width:700px){.cols{grid-template-columns:1fr}.bk{grid-template-columns:100px 1fr auto}.tabs button{padding:8px 10px}}
+</style></head>
+<body>
+<header class="top"><div class="brand"><b>contaman</b><span>cuaderno personal · EUR</span></div>
+<nav class="tabs" aria-label="Secciones"><button data-nav="cuentas">Cuentas</button><button data-nav="movimientos">Movimientos</button><button data-nav="resumen">Resumen</button><button data-nav="categorias">Categorías</button></nav></header>
+<main>
+<section data-view="cuentas" aria-labelledby="h-c"><div class="head"><h1 id="h-c">Cuentas</h1><div class="tools"><label class="switch"><input type="checkbox" class="toggle-archived"> Mostrar archivadas</label><button class="btn primary sm">Nueva cuenta</button></div></div>
+<div class="big"><span>En cuentas activas</span><strong class="num">9.821,96 €</strong></div>
+<ul class="entries"><li><span class="name">Cuenta corriente</span><span class="amt num">1.234,56 €</span><span class="acts sans"><button class="btn link" data-open="dlg-adj">Ajustar saldo</button><button class="btn link" data-open="dlg-acc">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Ahorro</span><span class="amt num">8.500,00 €</span><span class="acts sans"><button class="btn link" data-open="dlg-adj">Ajustar saldo</button><button class="btn link" data-open="dlg-acc">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Efectivo</span><span class="amt num">87,40 €</span><span class="acts sans"><button class="btn link" data-open="dlg-adj">Ajustar saldo</button><button class="btn link" data-open="dlg-acc">Editar</button><button class="btn link">Archivar</button></span></li><li class="archived-row"><span class="name">Cuenta antigua<span class="stamp">archivada</span></span><span class="amt num">0,00 €</span><span class="acts sans"><button class="btn link">Desarchivar</button></span></li></ul></section>
+
+<section data-view="movimientos" aria-labelledby="h-m" hidden><div class="head"><h1 id="h-m">Movimientos</h1><button class="btn primary sm" data-open="dlg-mov">Nuevo movimiento</button></div>
+<p class="lead">Noviembre de 2026, del más reciente al más antiguo.</p><h3 class="day">viernes 27 de noviembre</h3><div class="mv"><span class="what">Compra semanal</span><span class="amt num neg">−64,32 €</span><span class="meta sans"><span class="kind">gasto</span> · Cuenta corriente · Alimentación</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">jueves 26 de noviembre</h3><div class="mv"><span class="what">Bono transporte</span><span class="amt num neg">−20,00 €</span><span class="meta sans"><span class="kind">gasto</span> · Cuenta corriente · Transporte</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">miércoles 25 de noviembre</h3><div class="mv"><span class="what">Ahorro mensual</span><span class="amt num ">300,00 €</span><span class="meta sans"><span class="kind">transferencia</span> · Cuenta corriente → Ahorro</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">martes 24 de noviembre</h3><div class="mv"><span class="what">Cuadre de caja</span><span class="amt num ">−3,60 €</span><span class="meta sans"><span class="kind">ajuste</span> · Efectivo</span><span class="acts sans"><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">sábado 22 de noviembre</h3><div class="mv"><span class="what">Cena con amigos</span><span class="amt num neg">−42,50 €</span><span class="meta sans"><span class="kind">gasto</span> · Efectivo · Ocio</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">jueves 20 de noviembre</h3><div class="mv"><span class="what">Proyecto web</span><span class="amt num pos">+450,00 €</span><span class="meta sans"><span class="kind">ingreso</span> · Cuenta corriente · Freelance</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">martes 18 de noviembre</h3><div class="mv"><span class="what">Verduras y fruta</span><span class="amt num neg">−83,15 €</span><span class="meta sans"><span class="kind">gasto</span> · Efectivo · Alimentación</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">domingo 15 de noviembre</h3><div class="mv"><span class="what">Alquiler</span><span class="amt num neg">−780,00 €</span><span class="meta sans"><span class="kind">gasto</span> · Cuenta corriente · Vivienda</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">jueves 12 de noviembre</h3><div class="mv"><span class="what">Electricidad</span><span class="amt num neg">−61,40 €</span><span class="meta sans"><span class="kind">gasto</span> · Cuenta corriente · Vivienda</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">martes 10 de noviembre</h3><div class="mv"><span class="what">Farmacia</span><span class="amt num neg">−18,90 €</span><span class="meta sans"><span class="kind">gasto</span> · Cuenta corriente · Salud</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">jueves 5 de noviembre</h3><div class="mv"><span class="what">Spotify</span><span class="amt num neg">−10,99 €</span><span class="meta sans"><span class="kind">gasto</span> · Cuenta corriente · Suscripciones</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div><h3 class="day">domingo 1 de noviembre</h3><div class="mv"><span class="what">Nómina de noviembre</span><span class="amt num pos">+2.150,00 €</span><span class="meta sans"><span class="kind">ingreso</span> · Cuenta corriente · Nómina</span><span class="acts sans"><button class="btn link" data-open="dlg-mov">Editar</button><button class="btn link" data-open="dlg-del">Eliminar</button></span></div>
+<p class="note">Un ajuste no se edita: se elimina y se vuelve a crear con el saldo real.</p></section>
+
+<section data-view="resumen" aria-labelledby="h-r" hidden><div class="head"><h1 id="h-r">Resumen</h1><div class="tools"><label class="sr" for="mes">Mes</label><select class="month" id="mes"><option>noviembre de 2026</option><option>octubre de 2026</option></select></div></div>
+<dl class="stmt"><div><dt>Ingresos</dt><span class="dots"></span><dd class="num pos">2.600,00 €</dd></div><div><dt>Gastos</dt><span class="dots"></span><dd class="num neg">1.081,26 €</dd></div><div class="total"><dt>Neto</dt><span class="dots"></span><dd class="num">+1.518,74 €</dd></div><div class="adj"><dt>Ajustes (aparte, no suman al neto)</dt><span class="dots"></span><dd class="num">−3,60 €</dd></div></dl>
+<h2 class="sec">Gastos</h2><div class="bk"><span>Vivienda</span><span class="bar  w100"></span><span class="num">841,40 €</span></div><div class="bk"><span>Alimentación</span><span class="bar  w20"></span><span class="num">147,47 €</span></div><div class="bk"><span>Ocio</span><span class="bar  w5"></span><span class="num">42,50 €</span></div><div class="bk"><span>Transporte</span><span class="bar  w5"></span><span class="num">20,00 €</span></div><div class="bk"><span>Salud</span><span class="bar  w5"></span><span class="num">18,90 €</span></div><div class="bk"><span>Suscripciones</span><span class="bar  w5"></span><span class="num">10,99 €</span></div><h2 class="sec">Ingresos</h2><div class="bk"><span>Nómina</span><span class="bar inc w100"></span><span class="num">2.150,00 €</span></div><div class="bk"><span>Freelance</span><span class="bar inc w20"></span><span class="num">450,00 €</span></div>
+<p class="note">Las transferencias entre cuentas no aparecen en el resumen.</p></section>
+
+<section data-view="categorias" aria-labelledby="h-k" hidden><div class="head"><h1 id="h-k">Categorías</h1><div class="tools"><label class="switch"><input type="checkbox" class="toggle-archived"> Mostrar archivadas</label><button class="btn primary sm" data-open="dlg-cat">Nueva categoría</button></div></div>
+<div class="cols"><div><h2 class="sec">Gastos</h2><ul class="entries tight"><li><span class="name">Alimentación</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Vivienda</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Transporte</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Ocio</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Salud</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Suscripciones</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li><li class="archived-row"><span class="name">Gimnasio<span class="stamp">archivada</span></span><span class="acts sans"><button class="btn link">Desarchivar</button></span></li></ul></div><div><h2 class="sec">Ingresos</h2><ul class="entries tight"><li><span class="name">Nómina</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Freelance</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li><li><span class="name">Intereses</span><span class="acts sans"><button class="btn link" data-open="dlg-cat">Editar</button><button class="btn link">Archivar</button></span></li></ul></div></div></section>
+</main>
+<dialog id="dlg-mov" aria-labelledby="dlg-mov-t"><form method="dialog" class="dlg" data-movform>
+ <h2 id="dlg-mov-t">Nuevo movimiento</h2>
+ <fieldset class="seg"><legend class="sr">Tipo de movimiento</legend>
+  <label><input type="radio" name="tipo" value="gasto" checked><span>Gasto</span></label>
+  <label><input type="radio" name="tipo" value="ingreso"><span>Ingreso</span></label>
+  <label><input type="radio" name="tipo" value="transferencia"><span>Transferencia</span></label></fieldset>
+ <div class="grid2">
+  <label class="field">Fecha<input type="text" inputmode="numeric" value="27/11/2026"></label>
+  <label class="field">Importe (€)<input type="text" inputmode="decimal" value="0,00"></label>
+ </div>
+ <label class="field" data-for="gasto ingreso">Cuenta<select><option>Cuenta corriente</option><option>Ahorro</option><option>Efectivo</option></select></label>
+ <label class="field" data-for="gasto">Categoría<select><option>Alimentación</option><option>Vivienda</option><option>Transporte</option><option>Ocio</option><option>Salud</option><option>Suscripciones</option></select></label>
+ <label class="field" data-for="ingreso" hidden>Categoría<select><option>Nómina</option><option>Freelance</option><option>Intereses</option></select></label>
+ <div class="grid2" data-for="transferencia" hidden>
+  <label class="field">Cuenta de origen<select><option>Cuenta corriente</option><option>Ahorro</option><option>Efectivo</option></select></label>
+  <label class="field">Cuenta de destino<select><option>Cuenta corriente</option><option>Ahorro</option><option>Efectivo</option></select></label></div>
+ <label class="field">Nota (opcional)<input type="text"></label>
+ <p class="hint" role="note">Las cuentas archivadas no aparecen aquí.</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Guardar movimiento</button></div>
+</form></dialog>
+
+<dialog id="dlg-acc" aria-labelledby="dlg-acc-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-acc-t">Editar cuenta</h2>
+ <label class="field">Nombre<input type="text" value="Efectivo"></label>
+ <label class="field">Saldo inicial (€)<input type="text" inputmode="decimal" value="150,00"></label>
+ <p class="hint" role="note">El saldo actual se calcula a partir del saldo inicial y los movimientos.</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" type="button" data-open="dlg-confirm">Guardar cambios…</button></div>
+</form></dialog>
+
+<dialog id="dlg-confirm" role="alertdialog" aria-labelledby="dlg-confirm-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-confirm-t">¿Guardar los cambios de «Efectivo»?</h2>
+ <p>Cambiar el saldo inicial modifica el saldo actual de la cuenta: pasará de 87,40&nbsp;€ a 87,40&nbsp;€ + la diferencia.</p>
+ <div class="actions"><button class="btn" value="cancel">Volver</button><button class="btn primary" value="ok">Confirmar y guardar</button></div>
+</form></dialog>
+
+<dialog id="dlg-adj" aria-labelledby="dlg-adj-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-adj-t">Ajustar saldo · Efectivo</h2>
+ <p>Indica cuánto dinero hay realmente. Contaman creará un ajuste con la diferencia.</p>
+ <label class="field">Saldo real (€)<input type="text" inputmode="decimal" value="87,40"></label>
+ <p class="hint" role="status">Saldo calculado: 87,40&nbsp;€ · Diferencia: 0,00&nbsp;€ (no se creará ningún ajuste).</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Crear ajuste</button></div>
+</form></dialog>
+
+<dialog id="dlg-cat" aria-labelledby="dlg-cat-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-cat-t">Nueva categoría</h2>
+ <label class="field">Nombre<input type="text" value="Mascotas"></label>
+ <fieldset class="seg"><legend class="sr">Tipo</legend>
+  <label><input type="radio" name="kind" checked><span>Gasto</span></label>
+  <label><input type="radio" name="kind"><span>Ingreso</span></label></fieldset>
+ <p class="hint" role="note">El tipo no se puede cambiar después. Los nombres no se pueden repetir, ni con categorías archivadas.</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Crear categoría</button></div>
+</form></dialog>
+
+<dialog id="dlg-del" role="alertdialog" aria-labelledby="dlg-del-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-del-t">¿Eliminar este movimiento?</h2>
+ <p>«Compra semanal» · 27/11/2026 · −64,32&nbsp;€. Se borra de forma permanente y los saldos se recalculan.</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn danger" value="ok">Eliminar</button></div>
+</form></dialog>
+<script>
+(function(){
+ var views=document.querySelectorAll('[data-view]'),tabs=document.querySelectorAll('[data-nav]');
+ function show(v){views.forEach(function(s){s.hidden=s.dataset.view!==v});
+  tabs.forEach(function(t){var on=t.dataset.nav===v;t.setAttribute('aria-current',on?'page':'false')});}
+ tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.nav);location.hash=t.dataset.nav})});
+ show((location.hash||'#cuentas').slice(1));
+ document.addEventListener('click',function(e){var o=e.target.closest('[data-open]');
+  if(o){var d=document.getElementById(o.dataset.open);if(d&&d.showModal)d.showModal();}});
+ var archs=document.querySelectorAll('.toggle-archived');
+ archs.forEach(function(a){a.addEventListener('change',function(){document.body.classList.toggle('show-archived',a.checked);archs.forEach(function(b){b.checked=a.checked})})});
+ var f=document.querySelector('[data-movform]');
+ if(f)f.addEventListener('change',function(){var t=f.querySelector('input[name=tipo]:checked').value;
+  f.querySelectorAll('[data-for]').forEach(function(x){x.hidden=x.dataset.for.split(' ').indexOf(t)<0});});
+})();
+</script></body></html>

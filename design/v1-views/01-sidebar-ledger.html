@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>contaman · Libro mayor</title><style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+body:not(.show-archived) .archived-row{display:none}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select{font:inherit;color:inherit}
+dialog{padding:0;border:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{display:grid;gap:14px;padding:22px;width:min(440px,92vw)}
+.dlg h2{margin:0;font-size:1.15rem}
+.dlg p{margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:grid;gap:5px;font-size:.85rem}
+.field input,.field select{padding:9px 10px;min-height:38px}
+fieldset{border:0;padding:0;margin:0}
+.seg{display:flex;gap:0}
+.seg label{flex:1}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;text-align:center;padding:8px 10px;cursor:pointer}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.btn{cursor:pointer;min-height:36px;padding:6px 14px}
+.hint{font-size:.8rem}
+@media (prefers-reduced-motion:no-preference){.btn{transition:background-color .12s,border-color .12s}}
+@media (max-width:680px){.grid2{grid-template-columns:1fr}}
+.w0{width:0%}.w5{width:5%}.w10{width:10%}.w15{width:15%}.w20{width:20%}.w25{width:25%}.w30{width:30%}.w35{width:35%}.w40{width:40%}.w45{width:45%}.w50{width:50%}.w55{width:55%}.w60{width:60%}.w65{width:65%}.w70{width:70%}.w75{width:75%}.w80{width:80%}.w85{width:85%}.w90{width:90%}.w95{width:95%}.w100{width:100%}
+:root{--bg:#f4f5f7;--surface:#fff;--ink:#1c2430;--mute:#566273;--line:#dde1e7;--accent:#0b6e6e;--accent-ink:#fff;--pos:#14703a;--neg:#a32a2a;--side:#17212b;--side-ink:#d6dde6;--soft:#e7f1f1;--warn:#6b5200;--warnbg:#fff4cf}
+@media (prefers-color-scheme:dark){:root{--bg:#10151b;--surface:#18202a;--ink:#e6ebf1;--mute:#9aa7b6;--line:#2a3441;--accent:#4fc0bd;--accent-ink:#06201f;--pos:#5fcf8c;--neg:#ff8d8d;--side:#0b0f14;--soft:#1b2d2f;--warn:#f3d57a;--warnbg:#3a3010}}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:var(--side);color:var(--side-ink);padding:18px 12px;display:flex;flex-direction:column;gap:6px}
+.brand{font-weight:700;font-size:1.1rem;color:#fff;padding:4px 10px 16px;letter-spacing:.02em}
+.side button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 10px;border-radius:6px;display:block;color:var(--side-ink)}
+.side button:hover{background:rgba(255,255,255,.08)}
+.side button[aria-current=page]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.side button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,.link:focus-visible{outline:3px solid #f5b83d;outline-offset:2px}
+.side .foot{margin-top:auto;font-size:.75rem;opacity:.8;padding:10px}
+main{padding:24px 30px 40px;max-width:900px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:1.4rem;margin:0}
+.tools{display:flex;align-items:center;gap:14px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.danger{background:#a32a2a;border-color:#a32a2a;color:#fff}
+.btn.sm{min-height:30px;padding:3px 10px;font-size:.85rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.row-actions{display:flex;gap:6px;justify-content:flex-end}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.tag{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.tag.arch{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.t-gasto{color:var(--neg)}.t-ingreso{color:var(--pos)}.t-transferencia{color:var(--accent)}.t-ajuste{color:var(--warn)}
+.switch{display:flex;align-items:center;gap:7px;color:var(--mute);font-size:.85rem}
+.total{display:flex;justify-content:space-between;padding:12px 14px;background:var(--soft);font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cols h2,h2.sec{font-size:.95rem;margin:0 0 8px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi small{color:var(--mute);display:block}
+.kpi strong{font-size:1.5rem}
+.kpi.main{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.adjline{display:flex;justify-content:space-between;padding:10px 14px;margin-bottom:18px;border:1px dashed var(--line);border-radius:8px;color:var(--mute)}
+.mb{margin-bottom:18px}.bar{display:block;height:8px;border-radius:4px;background:var(--accent);min-width:3px}
+.bar.inc{background:var(--pos)}
+td.barcell{width:34%}
+select.month{padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.dlg{background:var(--surface);color:var(--ink);border-radius:10px}
+dialog{background:var(--surface);color:var(--ink);border-radius:10px;border:1px solid var(--line)}
+.field input,.field select{background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.seg span{border:1px solid var(--line);background:var(--bg)}
+.seg label:first-child span{border-radius:6px 0 0 6px}.seg label:last-child span{border-radius:0 6px 6px 0}
+.seg input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.seg input:focus-visible+span{outline:3px solid #f5b83d;outline-offset:2px}
+.hint{color:var(--mute)}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{flex-direction:row;flex-wrap:wrap;align-items:center}.side .foot{display:none}.brand{padding:4px 10px}.cols,.kpis{grid-template-columns:1fr}main{padding:16px}}
+</style></head>
+<body>
+<div class="app"><nav class="side" aria-label="Secciones"><div class="brand">contaman</div>
+<button data-nav="cuentas">Cuentas</button><button data-nav="movimientos">Movimientos</button><button data-nav="resumen">Resumen mensual</button><button data-nav="categorias">Categorías</button>
+<div class="foot">Datos locales · EUR</div></nav>
+<main>
+<section data-view="cuentas" aria-labelledby="h-c"><div class="head"><h1 id="h-c">Cuentas</h1><div class="tools"><label class="switch"><input type="checkbox" class="toggle-archived"> Mostrar archivadas</label><button class="btn primary">Nueva cuenta</button></div></div>
+<div class="card"><table><thead><tr><th>Cuenta</th><th class="r">Saldo actual</th><th><span class="sr">Acciones</span></th></tr></thead><tbody><tr><td>Cuenta corriente</td><td class="r num">1.234,56 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-adj">Ajustar saldo</button><button class="btn sm" data-open="dlg-acc">Editar</button><button class="btn sm">Archivar</button></div></td></tr><tr><td>Ahorro</td><td class="r num">8.500,00 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-adj">Ajustar saldo</button><button class="btn sm" data-open="dlg-acc">Editar</button><button class="btn sm">Archivar</button></div></td></tr><tr><td>Efectivo</td><td class="r num">87,40 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-adj">Ajustar saldo</button><button class="btn sm" data-open="dlg-acc">Editar</button><button class="btn sm">Archivar</button></div></td></tr><tr class="archived-row"><td>Cuenta antigua <span class="tag arch">Archivada</span></td><td class="r num">0,00 €</td><td><div class="row-actions"><button class="btn sm">Desarchivar</button></div></td></tr></tbody>
+</table><div class="total"><span>Total en cuentas activas</span><span class="num">9.821,96 €</span></div></div></section>
+
+<section data-view="categorias" aria-labelledby="h-k" hidden><div class="head"><h1 id="h-k">Categorías</h1><div class="tools"><label class="switch"><input type="checkbox" class="toggle-archived"> Mostrar archivadas</label><button class="btn primary" data-open="dlg-cat">Nueva categoría</button></div></div>
+<div class="cols"><div><h2>Gastos</h2><div class="card"><ul class="list"><li><span>Alimentación</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li><li><span>Vivienda</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li><li><span>Transporte</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li><li><span>Ocio</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li><li><span>Salud</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li><li><span>Suscripciones</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li><li class="archived-row"><span>Gimnasio <span class="tag arch">Archivada</span></span><button class="btn sm">Desarchivar</button></li></ul></div></div>
+<div><h2>Ingresos</h2><div class="card"><ul class="list"><li><span>Nómina</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li><li><span>Freelance</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li><li><span>Intereses</span><span class="row-actions"><button class="btn sm" data-open="dlg-cat">Editar</button><button class="btn sm">Archivar</button></span></li></ul></div></div></div></section>
+
+<section data-view="movimientos" aria-labelledby="h-m" hidden><div class="head"><h1 id="h-m">Movimientos</h1><div class="tools"><button class="btn primary" data-open="dlg-mov">Nuevo movimiento</button></div></div>
+<div class="card"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Cuenta</th><th>Categoría</th><th class="r">Importe</th><th><span class="sr">Acciones</span></th></tr></thead><tbody><tr><td class="num">27/11</td><td><span class="t-gasto">gasto</span></td><td>Compra semanal</td><td>Cuenta corriente</td><td>Alimentación</td><td class="r num neg">−64,32 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">26/11</td><td><span class="t-gasto">gasto</span></td><td>Bono transporte</td><td>Cuenta corriente</td><td>Transporte</td><td class="r num neg">−20,00 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">25/11</td><td><span class="t-transferencia">transferencia</span></td><td>Ahorro mensual</td><td>Cuenta corriente → Ahorro</td><td>—</td><td class="r num ">300,00 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">24/11</td><td><span class="t-ajuste">ajuste</span></td><td>Cuadre de caja</td><td>Efectivo</td><td>—</td><td class="r num neg">−3,60 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">22/11</td><td><span class="t-gasto">gasto</span></td><td>Cena con amigos</td><td>Efectivo</td><td>Ocio</td><td class="r num neg">−42,50 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">20/11</td><td><span class="t-ingreso">ingreso</span></td><td>Proyecto web</td><td>Cuenta corriente</td><td>Freelance</td><td class="r num pos">+450,00 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">18/11</td><td><span class="t-gasto">gasto</span></td><td>Verduras y fruta</td><td>Efectivo</td><td>Alimentación</td><td class="r num neg">−83,15 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">15/11</td><td><span class="t-gasto">gasto</span></td><td>Alquiler</td><td>Cuenta corriente</td><td>Vivienda</td><td class="r num neg">−780,00 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">12/11</td><td><span class="t-gasto">gasto</span></td><td>Electricidad</td><td>Cuenta corriente</td><td>Vivienda</td><td class="r num neg">−61,40 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">10/11</td><td><span class="t-gasto">gasto</span></td><td>Farmacia</td><td>Cuenta corriente</td><td>Salud</td><td class="r num neg">−18,90 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">05/11</td><td><span class="t-gasto">gasto</span></td><td>Spotify</td><td>Cuenta corriente</td><td>Suscripciones</td><td class="r num neg">−10,99 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr><tr><td class="num">01/11</td><td><span class="t-ingreso">ingreso</span></td><td>Nómina de noviembre</td><td>Cuenta corriente</td><td>Nómina</td><td class="r num pos">+2.150,00 €</td><td><div class="row-actions"><button class="btn sm" data-open="dlg-mov">Editar</button><button class="btn sm" data-open="dlg-del">Eliminar</button></div></td></tr></tbody></table></div>
+<p class="hint">Los ajustes no se pueden editar: elimínalos y crea uno nuevo indicando el saldo real.</p></section>
+
+<section data-view="resumen" aria-labelledby="h-r" hidden><div class="head"><h1 id="h-r">Resumen mensual</h1><div class="tools"><label class="sr" for="mes">Mes</label><select class="month" id="mes"><option>Noviembre 2026</option><option>Octubre 2026</option></select></div></div>
+<div class="kpis"><div class="kpi"><small>Ingresos</small><strong class="num pos">2.600,00 €</strong></div><div class="kpi"><small>Gastos</small><strong class="num neg">1.081,26 €</strong></div><div class="kpi main"><small>Neto</small><strong class="num">+1.518,74 €</strong></div></div>
+<div class="adjline"><span>Ajustes (no cuentan como ingreso ni gasto)</span><span class="num">−3,60 €</span></div>
+<h2 class="sec">Gastos por categoría</h2><div class="card mb"><table><tbody><tr><td>Vivienda</td><td class="barcell"><span class="bar  w100"></span></td><td class="r num">841,40 €</td></tr><tr><td>Alimentación</td><td class="barcell"><span class="bar  w20"></span></td><td class="r num">147,47 €</td></tr><tr><td>Ocio</td><td class="barcell"><span class="bar  w5"></span></td><td class="r num">42,50 €</td></tr><tr><td>Transporte</td><td class="barcell"><span class="bar  w5"></span></td><td class="r num">20,00 €</td></tr><tr><td>Salud</td><td class="barcell"><span class="bar  w5"></span></td><td class="r num">18,90 €</td></tr><tr><td>Suscripciones</td><td class="barcell"><span class="bar  w5"></span></td><td class="r num">10,99 €</td></tr></tbody></table></div>
+<h2 class="sec">Ingresos por categoría</h2><div class="card"><table><tbody><tr><td>Nómina</td><td class="barcell"><span class="bar inc w100"></span></td><td class="r num">2.150,00 €</td></tr><tr><td>Freelance</td><td class="barcell"><span class="bar inc w20"></span></td><td class="r num">450,00 €</td></tr></tbody></table></div>
+<p class="hint">Las transferencias no se incluyen en el resumen.</p></section>
+</main></div>
+<dialog id="dlg-mov" aria-labelledby="dlg-mov-t"><form method="dialog" class="dlg" data-movform>
+ <h2 id="dlg-mov-t">Nuevo movimiento</h2>
+ <fieldset class="seg"><legend class="sr">Tipo de movimiento</legend>
+  <label><input type="radio" name="tipo" value="gasto" checked><span>Gasto</span></label>
+  <label><input type="radio" name="tipo" value="ingreso"><span>Ingreso</span></label>
+  <label><input type="radio" name="tipo" value="transferencia"><span>Transferencia</span></label></fieldset>
+ <div class="grid2">
+  <label class="field">Fecha<input type="text" inputmode="numeric" value="27/11/2026"></label>
+  <label class="field">Importe (€)<input type="text" inputmode="decimal" value="0,00"></label>
+ </div>
+ <label class="field" data-for="gasto ingreso">Cuenta<select><option>Cuenta corriente</option><option>Ahorro</option><option>Efectivo</option></select></label>
+ <label class="field" data-for="gasto">Categoría<select><option>Alimentación</option><option>Vivienda</option><option>Transporte</option><option>Ocio</option><option>Salud</option><option>Suscripciones</option></select></label>
+ <label class="field" data-for="ingreso" hidden>Categoría<select><option>Nómina</option><option>Freelance</option><option>Intereses</option></select></label>
+ <div class="grid2" data-for="transferencia" hidden>
+  <label class="field">Cuenta de origen<select><option>Cuenta corriente</option><option>Ahorro</option><option>Efectivo</option></select></label>
+  <label class="field">Cuenta de destino<select><option>Cuenta corriente</option><option>Ahorro</option><option>Efectivo</option></select></label></div>
+ <label class="field">Nota (opcional)<input type="text"></label>
+ <p class="hint" role="note">Las cuentas archivadas no aparecen aquí.</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Guardar movimiento</button></div>
+</form></dialog>
+
+<dialog id="dlg-acc" aria-labelledby="dlg-acc-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-acc-t">Editar cuenta</h2>
+ <label class="field">Nombre<input type="text" value="Efectivo"></label>
+ <label class="field">Saldo inicial (€)<input type="text" inputmode="decimal" value="150,00"></label>
+ <p class="hint" role="note">El saldo actual se calcula a partir del saldo inicial y los movimientos.</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" type="button" data-open="dlg-confirm">Guardar cambios…</button></div>
+</form></dialog>
+
+<dialog id="dlg-confirm" role="alertdialog" aria-labelledby="dlg-confirm-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-confirm-t">¿Guardar los cambios de «Efectivo»?</h2>
+ <p>Cambiar el saldo inicial modifica el saldo actual de la cuenta: pasará de 87,40&nbsp;€ a 87,40&nbsp;€ + la diferencia.</p>
+ <div class="actions"><button class="btn" value="cancel">Volver</button><button class="btn primary" value="ok">Confirmar y guardar</button></div>
+</form></dialog>
+
+<dialog id="dlg-adj" aria-labelledby="dlg-adj-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-adj-t">Ajustar saldo · Efectivo</h2>
+ <p>Indica cuánto dinero hay realmente. Contaman creará un ajuste con la diferencia.</p>
+ <label class="field">Saldo real (€)<input type="text" inputmode="decimal" value="87,40"></label>
+ <p class="hint" role="status">Saldo calculado: 87,40&nbsp;€ · Diferencia: 0,00&nbsp;€ (no se creará ningún ajuste).</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Crear ajuste</button></div>
+</form></dialog>
+
+<dialog id="dlg-cat" aria-labelledby="dlg-cat-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-cat-t">Nueva categoría</h2>
+ <label class="field">Nombre<input type="text" value="Mascotas"></label>
+ <fieldset class="seg"><legend class="sr">Tipo</legend>
+  <label><input type="radio" name="kind" checked><span>Gasto</span></label>
+  <label><input type="radio" name="kind"><span>Ingreso</span></label></fieldset>
+ <p class="hint" role="note">El tipo no se puede cambiar después. Los nombres no se pueden repetir, ni con categorías archivadas.</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Crear categoría</button></div>
+</form></dialog>
+
+<dialog id="dlg-del" role="alertdialog" aria-labelledby="dlg-del-t"><form method="dialog" class="dlg">
+ <h2 id="dlg-del-t">¿Eliminar este movimiento?</h2>
+ <p>«Compra semanal» · 27/11/2026 · −64,32&nbsp;€. Se borra de forma permanente y los saldos se recalculan.</p>
+ <div class="actions"><button class="btn" value="cancel">Cancelar</button><button class="btn danger" value="ok">Eliminar</button></div>
+</form></dialog>
+<script>
+(function(){
+ var views=document.querySelectorAll('[data-view]'),tabs=document.querySelectorAll('[data-nav]');
+ function show(v){views.forEach(function(s){s.hidden=s.dataset.view!==v});
+  tabs.forEach(function(t){var on=t.dataset.nav===v;t.setAttribute('aria-current',on?'page':'false')});}
+ tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.nav);location.hash=t.dataset.nav})});
+ show((location.hash||'#cuentas').slice(1));
+ document.addEventListener('click',function(e){var o=e.target.closest('[data-open]');
+  if(o){var d=document.getElementById(o.dataset.open);if(d&&d.showModal)d.showModal();}});
+ var archs=document.querySelectorAll('.toggle-archived');
+ archs.forEach(function(a){a.addEventListener('change',function(){document.body.classList.toggle('show-archived',a.checked);archs.forEach(function(b){b.checked=a.checked})})});
+ var f=document.querySelector('[data-movform]');
+ if(f)f.addEventListener('change',function(){var t=f.querySelector('input[name=tipo]:checked').value;
+  f.querySelectorAll('[data-for]').forEach(function(x){x.hidden=x.dataset.for.split(' ').indexOf(t)<0});});
+})();
+</script></body></html>

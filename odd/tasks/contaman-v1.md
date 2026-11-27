@@ -24,7 +24,7 @@ Branch: feat/v1. One commit per task.
 - [x] T4 — S4 — writer — commit: 23a5e02
 - [x] T5 — S5 — writer — commit: 80515b0
 - [x] T6 — S6 — writer — commit: d2a5f4e
-- [ ] T7 — S7 — writer — commit: pending
+- [x] T7 — S7 — writer (Risk: items 2, 5) — commit: 5072621 (runtime CSP/IPC proof pending a GUI run in T8)
 - [ ] T8 — S8 — writer — commit: pending
 - [ ] T9 — S9 — writer — commit: pending
 - [ ] T10 — S10 — writer — commit: pending
@@ -44,3 +44,6 @@ Branch: feat/v1. One commit per task.
 - **L11** Commit slice boundary: feat/v1 is past ~400 authored lines (T1–T4 ≈ 2500); split into chained PRs at publish time.
 - **L12** T5 done: parent re-ran `cargo test -p contaman-core` (75 passed) and read the balance SQL. Decisions: the adjustment compares against the current balance (all movements, any date) inside one IMMEDIATE transaction; a zero difference creates nothing (`Ok(None)`); archived accounts cannot be adjusted; all-account balances include archived accounts; ajuste rows are listed with their signed amount and can be deleted but not edited (R19).
 - **L13** T6 done: parent re-ran `cargo test -p contaman-core` (88 passed). Decisions: `monthly_summary(year, month)`; month range `date >= 'YYYY-MM-01' AND date < 'YYYY-MM-32'` (index-friendly, no rollover arithmetic); one snapshot query; breakdown ordered kind (expenses first), total desc, name, id; net excludes ajustes. The whole Rust domain (T2–T6) is done.
+- **L14** T7: parent re-ran `pnpm test` (7 passed) and `cargo test -p contaman` (15 passed). Independent verifier: partial — static checks pass; empty capability permissions confirmed by Tauri source (app commands not ACL-gated without an app manifest, local origin); CSP matches Tauri docs. Unproven until a GUI run: IPC under the strict production CSP in WKWebView. UI rule for T8–T10: no inline `style` attributes (production `style-src 'self'` blocks them); use CSS files/classes. Contract gap: TS `ApiErrorCode` is not machine-checked against the Rust code list.
+- **L15** (user, on UI design): "Primero direcciones de diseño en HTML (Recomendado)" — design directions before T8.
+- **L16** Design directions written to `design/v1-views/`: `01-sidebar-ledger.html`, `02-notebook-tabs.html`, `03-dashboard-cards.html` (alternatives; none chosen yet).
