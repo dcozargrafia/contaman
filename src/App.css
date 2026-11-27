@@ -1,0 +1,84 @@
+/* App shell: sidebar and content area (design/v1-views/01-sidebar-ledger.html). */
+.app {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  min-height: 100vh;
+}
+
+.side {
+  background: var(--side);
+  color: var(--side-ink);
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #fff;
+  padding: 4px 10px 16px;
+  letter-spacing: 0.02em;
+}
+
+.side button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 9px 10px;
+  border-radius: 6px;
+  display: block;
+  color: var(--side-ink);
+}
+
+.side button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.side button[aria-current="page"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.side button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.side .foot {
+  margin-top: auto;
+  font-size: 0.75rem;
+  opacity: 0.8;
+  padding: 10px;
+}
+
+main {
+  padding: 24px 30px 40px;
+  max-width: 900px;
+}
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .side .foot {
+    display: none;
+  }
+
+  .brand {
+    padding: 4px 10px;
+  }
+
+  main {
+    padding: 16px;
+  }
+}

@@ -12,7 +12,7 @@ Branch: feat/v1. One commit per task.
 - **S5** Balances and adjustments in `core`. Spec rules R8, R11, R12, R19.
 - **S6** Monthly summary in `core`. Spec rules R13, R14, R15.
 - **S7** Typed Tauri commands exposing `core` to React. Also set a strict Content Security Policy in src-tauri/tauri.conf.json (currently "csp": null), tested with the real IPC connection.
-- **S8** UI: accounts view with balances and categories management. Spec R16 and docs/spec-v1.md §5.
+- **S8** UI: accounts view with balances and categories management. Spec R16 and docs/spec-v1.md §5. Visual spec: design/v1-views/01-sidebar-ledger.html (chosen direction); T8 also builds the app shell (sidebar navigation between the four views; Movimientos and Resumen may be placeholders until T9/T10).
 - **S9** UI: movements list and forms. docs/spec-v1.md §5.
 - **S10** UI: monthly summary view. docs/spec-v1.md §5, R13–R15.
 
@@ -47,3 +47,4 @@ Branch: feat/v1. One commit per task.
 - **L14** T7: parent re-ran `pnpm test` (7 passed) and `cargo test -p contaman` (15 passed). Independent verifier: partial — static checks pass; empty capability permissions confirmed by Tauri source (app commands not ACL-gated without an app manifest, local origin); CSP matches Tauri docs. Unproven until a GUI run: IPC under the strict production CSP in WKWebView. UI rule for T8–T10: no inline `style` attributes (production `style-src 'self'` blocks them); use CSS files/classes. Contract gap: TS `ApiErrorCode` is not machine-checked against the Rust code list.
 - **L15** (user, on UI design): "Primero direcciones de diseño en HTML (Recomendado)" — design directions before T8.
 - **L16** Design directions written to `design/v1-views/`: `01-sidebar-ledger.html`, `02-notebook-tabs.html`, `03-dashboard-cards.html` (alternatives; none chosen yet).
+- **L17** (user, choosing the design direction): "01 libro mayor" — design/v1-views/01-sidebar-ledger.html is the visual spec for T8–T10; handoff started for T8.
