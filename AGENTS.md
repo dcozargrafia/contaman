@@ -28,13 +28,13 @@ App layer (T7):
 - Commands return `{ code, message }` errors: one stable snake_case code per `contaman_core::Error` variant (`src-tauri/src/error.rs`; the `From` impl has no wildcard arm, so a new variant must get a code). The Sqlite detail goes to stderr, never to the UI.
 - JSON shapes live in `src-tauri/src/dto.rs` (core has no serde). The TypeScript side is hand-written in `src/api/types.ts`; `src/api/contract.json` is the shared fixture: a Rust test checks the serialized DTOs against it and a vitest test checks the TS types against it. Change a shape in all three.
 - The UI MUST call the core only through `src/api/index.ts` (one wrapper per command; camelCase argument keys, Tauri converts them to snake_case). Amounts are `number` cents (safe below 2^53).
-- Security: `src-tauri/tauri.conf.json` sets a strict CSP (`connect-src ipc: http://ipc.localhost`; no inline scripts or styles in production) and a looser `devCsp` for the Vite dev server. The capability `default` grants no plugin permissions: app commands registered with `invoke_handler` are not gated while the app defines no ACL manifest. Not verified at runtime yet (needs a GUI run): IPC working under the CSP.
+- Security: `src-tauri/tauri.conf.json` sets a strict CSP (`connect-src ipc: http://ipc.localhost`; no inline scripts or styles in production) and a looser `devCsp` for the Vite dev server. The capability `default` grants no plugin permissions: app commands registered with `invoke_handler` are not gated while the app defines no ACL manifest. IPC under the strict production CSP was verified at runtime with the debug build (create account, create category, adjust balance, data persisted across restart).
 
 UI layer (T8):
 
 - Feature folders in `src`: `accounts`, `categories`; `shared` holds the money helpers (`money.ts`: es-ES EUR formatting, string-based parsing to cents), the Spanish error messages by `ApiErrorCode` (`errors.ts`, one `Record`, so a new code must get a message), the accessible `Dialog` and small hooks/parts. The visual spec is `design/v1-views/01-sidebar-ledger.html`; styles are plain CSS files (`src/shared/ui.css`, `src/App.css`), never inline `style` attributes.
 - The Cuentas total counts active accounts only; archived accounts can be unarchived or edited, not adjusted. Editing an account is confirmed in a second dialog step (spec §5).
-- Not verified at runtime: the UI has not been run in the Tauri window (needs a GUI run).
+- Verified at runtime: the Cuentas and Categorías views were run in the Tauri window with the debug build.
 
 Structure:
 
