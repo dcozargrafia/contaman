@@ -27,7 +27,7 @@ Branch: feat/v1. One commit per task.
 - [x] T7 — S7 — writer (Risk: items 2, 5) — commit: 5072621 (runtime CSP/IPC proven by the GUI run in L18)
 - [x] T8 — S8 — writer — commit: bbf79ae
 - [ ] T9 — S9 — writer — commit: d36c879 (runtime check pending a GUI run)
-- [ ] T10 — S10 — writer — commit: pending
+- [ ] T10 — S10 — writer — commit: 9cc4ece (runtime check pending a GUI run)
 
 ## Log
 
@@ -50,3 +50,4 @@ Branch: feat/v1. One commit per task.
 - **L17** (user, choosing the design direction): "01 libro mayor" — design/v1-views/01-sidebar-ledger.html is the visual spec for T8–T10; handoff started for T8.
 - **L18** (user, after running `pnpm tauri build --debug --no-bundle` and `./target/debug/contaman`: create account BBVA 1.234,56, create an expense category, adjust the balance, restart and check persistence): "todo perfecto" — IPC under the strict production CSP and the T8 views proven at runtime; T7 and T8 closed.
 - **L19** T9: parent re-ran `pnpm test` (94 passed) and `pnpm typecheck` (clean); writer reported lint and format:check clean, RED as missing-module failure. Decisions where §5 is silent: delete asks for confirmation; client rejects unparsable/zero/negative amounts without calling the API; date uses `<input type="date">`; missing account/category shows "Elige las cuentas y la categoría del movimiento"; type change on edit resets the category to the new kind. Shared `.field` styling now also covers `select`. Commit d36c879. Runtime check pending.
+- **L20** T10: parent re-ran `pnpm test` (102 passed) and `pnpm lint` (clean); writer reported typecheck and format:check clean, RED on assertions with a stub. Decisions where the spec is silent: previous/next month buttons with a "Noviembre 2026" label (no limits), bars as discrete `w5`…`w100` classes relative to the section maximum (strict CSP), empty month (no categories and ajustes 0) shows "No hay movimientos en este mes.", net and ajustes signed explicitly. Commit 9cc4ece. Runtime check of T9 and T10 pending.
