@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
 import AccountsView from "./accounts/AccountsView";
 import CategoriesView from "./categories/CategoriesView";
+import MovementsView from "./movements/MovementsView";
 
 type ViewId = "accounts" | "movements" | "summary" | "categories";
 
-// Movimientos and Resumen mensual are placeholders until their own tasks (T9, T10).
+// Resumen mensual is a placeholder until its own task (T10).
 function Placeholder({ title }: { title: string }) {
   return (
     <section>
@@ -18,11 +19,7 @@ function Placeholder({ title }: { title: string }) {
 
 const VIEWS: { id: ViewId; label: string; render: () => ReactNode }[] = [
   { id: "accounts", label: "Cuentas", render: () => <AccountsView /> },
-  {
-    id: "movements",
-    label: "Movimientos",
-    render: () => <Placeholder title="Movimientos" />,
-  },
+  { id: "movements", label: "Movimientos", render: () => <MovementsView /> },
   {
     id: "summary",
     label: "Resumen mensual",

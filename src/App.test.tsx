@@ -8,6 +8,7 @@ vi.mock("./api", async (importOriginal) => ({
   listAccounts: vi.fn(),
   accountBalances: vi.fn(),
   listCategories: vi.fn(),
+  listMovements: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -19,6 +20,15 @@ beforeEach(() => {
   ]);
   vi.mocked(api.listCategories).mockResolvedValue([
     { id: 1, name: "Ocio", kind: "expense", archived: false },
+  ]);
+  vi.mocked(api.listMovements).mockResolvedValue([
+    {
+      id: 1,
+      date: "2026-11-27",
+      amount: 4250,
+      note: "Cena con amigos",
+      kind: { type: "gasto", accountId: 1, categoryId: 1 },
+    },
   ]);
 });
 
@@ -51,6 +61,7 @@ it("navigates between the four sections from the sidebar", async () => {
   expect(
     screen.getByRole("heading", { name: "Movimientos", level: 1 }),
   ).toBeTruthy();
+  expect(await screen.findByText("Cena con amigos")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Resumen mensual" }));
   expect(

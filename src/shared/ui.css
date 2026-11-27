@@ -140,6 +140,13 @@ h2 {
   font-weight: 600;
 }
 
+.btn.danger {
+  background: var(--neg);
+  border-color: var(--neg);
+  color: var(--surface);
+  font-weight: 600;
+}
+
 .btn.sm {
   min-height: 30px;
   padding: 3px 10px;
@@ -148,6 +155,7 @@ h2 {
 
 .btn:focus-visible,
 input:focus-visible,
+select:focus-visible,
 .dialog:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -205,6 +213,30 @@ tr:last-child td {
 td.r,
 th.r {
   text-align: right;
+}
+
+.pos {
+  color: var(--pos);
+}
+
+.neg {
+  color: var(--neg);
+}
+
+.t-gasto {
+  color: var(--neg);
+}
+
+.t-ingreso {
+  color: var(--pos);
+}
+
+.t-transferencia {
+  color: var(--accent);
+}
+
+.t-ajuste {
+  color: var(--warn);
 }
 
 .row-actions {
@@ -307,12 +339,19 @@ th.r {
   font-size: 0.85rem;
 }
 
-.field input {
+.field input,
+.field select {
   padding: 9px 10px;
   min-height: 38px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 6px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
 .actions {
