@@ -203,18 +203,45 @@ impl Database {
             return Err(Error::NotFound);
         }
         let source = validate_backup(&path)?;
-        let saved = self.create_backup(folder, today)?;
 
-        Backup::new(&source, &mut self.conn)?.run_to_completion(
+        // Migrate a scratch copy first: if the migration fails (for example duplicate names
+        // that the unique index rejects), the live database has not been touched and no
+        // pre-restore backup was made. The name is not a backup name, so it is never listed
+        // or pruned.
+        let scratch = folder.join(format!("{file_name}.restore.tmp"));
+        let result = self.restore_through(&source, &scratch, folder, today);
+        drop(source);
+        // Best effort on every path; the file is only a scratch copy.
+        let _ = fs::remove_file(&scratch);
+        result
+    }
+
+    /// Steps of `restore_backup` once the backup is validated; see there.
+    fn restore_through(
+        &mut self,
+        source: &Connection,
+        scratch: &Path,
+        folder: &Path,
+        today: &str,
+    ) -> Result<BackupInfo, Error> {
+        let mut migrated = Connection::open(scratch)?;
+        Backup::new(source, &mut migrated)?.run_to_completion(
             PAGES_PER_STEP,
             Duration::ZERO,
             None,
         )?;
-        drop(source);
-        // The copied file header carries the backup's journal mode (DELETE); WAL is a
-        // property of the file (see `open`), so it is set again.
+        migrate(&mut migrated)?;
+
+        let saved = self.create_backup(folder, today)?;
+        Backup::new(&migrated, &mut self.conn)?.run_to_completion(
+            PAGES_PER_STEP,
+            Duration::ZERO,
+            None,
+        )?;
+        drop(migrated);
+        // The copied file header carries the scratch file's journal mode; WAL is a property
+        // of the file (see `open`), so it is set again.
         self.conn.pragma_update(None, "journal_mode", "WAL")?;
-        migrate(&mut self.conn)?;
         Ok(saved)
     }
 }
@@ -536,5 +563,40 @@ mod tests {
             f.db.create_account("vieja", 0),
             Err(Error::DuplicateName)
         ));
+    }
+
+    #[test]
+    fn a_restore_whose_migration_fails_leaves_the_current_data_untouched() {
+        let mut f = fixture();
+        f.db.create_account("Actual", 0).unwrap();
+        let path = f.folder.join("contaman-2026-03-01.db");
+        f.db.create_backup(&f.folder, "2026-03-01").unwrap();
+        let v1 = Connection::open(&path).unwrap();
+        v1.execute_batch(
+            "DROP INDEX accounts_name; DROP INDEX categories_name;
+             INSERT INTO accounts(name, opening_balance) VALUES ('actual', 2);",
+        )
+        .unwrap();
+        v1.pragma_update(None, "user_version", 1).unwrap();
+        drop(v1);
+        let before: Vec<_> = fs::read_dir(&f.folder)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+
+        let result =
+            f.db.restore_backup(&f.folder, "contaman-2026-03-01.db", "2026-03-05");
+
+        assert!(result.is_err());
+        assert_eq!(account_names(&f.db), ["Actual"]);
+        assert!(Database::open(f._dir.path().join("contaman.db")).is_ok());
+        let mut after: Vec<_> = fs::read_dir(&f.folder)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        let mut before = before;
+        before.sort();
+        after.sort();
+        assert_eq!(after, before, "no new backup and no .restore.tmp left");
     }
 }
