@@ -7,6 +7,7 @@ import {
   type Movement,
   type StatementLine,
 } from "../api";
+import { formatDate } from "../shared/dates";
 import { errorMessage } from "../shared/errors";
 import { formatCents } from "../shared/money";
 import { useLoad } from "../shared/useLoad";
@@ -26,12 +27,6 @@ async function fetchStatement(accountId: number) {
     accountNames: new Map(accounts.map((a) => [a.id, a.name])),
     categoryNames: new Map(categories.map((c) => [c.id, c.name])),
   };
-}
-
-/** `2026-11-27` as `27/11/2026`. */
-function formatDate(iso: string): string {
-  const [year, month, day] = iso.split("-");
-  return `${day}/${month}/${year}`;
 }
 
 /** The effect already carries its sign (R30); a positive one gets an explicit `+`. */

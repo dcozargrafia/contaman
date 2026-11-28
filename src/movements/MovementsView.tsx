@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type Movement } from "../api";
+import { formatDate } from "../shared/dates";
 import { errorMessage } from "../shared/errors";
 import { formatCents } from "../shared/money";
 import { useLoad } from "../shared/useLoad";
@@ -19,12 +20,6 @@ type DialogState =
 
 function isEditable(movement: Movement): movement is EditableMovement {
   return movement.kind.type !== "ajuste";
-}
-
-/** `2026-11-27` as `27/11/2026`. */
-function formatDate(iso: string): string {
-  const [year, month, day] = iso.split("-");
-  return `${day}/${month}/${year}`;
 }
 
 /** The sign comes from the type (R17); only an ajuste carries its own. */

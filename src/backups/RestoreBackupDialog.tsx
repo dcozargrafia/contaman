@@ -1,8 +1,8 @@
 import { restoreBackup, type BackupInfo } from "../api";
+import { formatDate } from "../shared/dates";
 import Dialog from "../shared/Dialog";
 import { FormError } from "../shared/FormParts";
 import { useSubmit } from "../shared/useSubmit";
-import { formatDate } from "./format";
 
 /** Confirms the restore of `backup` (R26): the current data is replaced, but saved first. */
 export default function RestoreBackupDialog({
