@@ -21,7 +21,7 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - [x] T4 — S4 — writer — commit: 47c6be5
 - [x] T5 — S5 — writer — commit: 176b8e9
 - [x] T6 — S6 — writer (Risk: item 1, index migration on existing data) — commit: c47ceac, 0350872
-- [ ] T7 — S7 — writer (Risk: item 5, CI) — commit: 2caa775 (unverified until it runs on GitHub)
+- [x] T7 — S7 — writer (Risk: item 5, CI) — commit: 2caa775, 3e81ff5
 
 ## Log
 
@@ -45,3 +45,4 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - **L18** T6 independent verifier: PASS on name_key (ñ precomposed and decomposed), migration 3 (37-row collision probe: unique keys, ids and movements kept, FK check empty; mid-migration failure rolls back to v2), write paths, backups; 119 tests and clippy clean. Advisories: marks-only names get an empty key (second one gives a misleading DuplicateName); migration does not trim hand-edited names. Follow-up (after the GUI run, to avoid editing core during the build): add the verifier's three regression tests. T6 closed.
 - **L19** (user, after the GUI run of the Copias view: warning, choose folder, backup created, restore with confirmation and pre-restore copy, reopen without a second backup, accent and ñ names): "he hecho las pruebas y todo bien" — T4 proven at runtime and closed.
 - **L20** T6 regression tests from the verifier (accent variants renamed to the first free number, migration 3 failing at the second table, decomposed ñ lower and upper case): 4 tests pass on existing code. Parent re-ran `cargo test -p contaman-core` (123 passed). Commit dcf77d6.
+- **L21** T7: CI passed on GitHub on draft PR #3: run 46144768686 (first PR head) and run 46144971890 (head 9380788), jobs frontend and rust both success. T7 closed; all v1.1 tasks closed.
