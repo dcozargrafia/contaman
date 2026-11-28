@@ -1,0 +1,30 @@
+# contaman v1.1 — Data safety
+
+Roadmap v1.1 from docs/spec-v1.md §8 (commit a03e14e, PR #2): automatic backups, missing database tests, accent-insensitive unique names, CI.
+Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds the user's exact words.
+
+## Specs
+
+- **S1** Spec rules for backups in docs/spec-v1.md (new rules after R21), from the user's answers in L2: "Al abrir, como mucho una por día"; "Las últimas 7"; "Aviso fijo en la app hasta elegirla"; "Elegís copia, confirmás y se guarda la actual". Roadmap text: "the app makes them by itself (no manual step) to a folder the user chooses (e.g. iCloud Drive or an external disk), so they survive a disk failure. Restore is a user action."
+- **S2** Core: create a consistent backup of the open database into a given folder (SQLite online backup, safe while the app runs), at most one per calendar day, keep the 7 most recent backups made by contaman and delete older ones, list backups, restore a chosen backup into the open database after first saving a backup of the current one.
+- **S3** App: the chosen backup folder is stored outside the database (restoring an old backup must not change it); on startup, if a folder is set, make the daily backup; typed Tauri commands to get/set the folder (native folder picker), list backups, restore; errors as stable codes.
+- **S4** UI: a Copias (backups) place in the app to choose the folder, see the backups and restore one with confirmation; a fixed warning visible in the app while no folder is chosen ("Aviso fijo en la app hasta elegirla").
+- **S5** Missing database tests (roadmap): "foreign keys stay on after `transaction()`; a failing migration rolls back."
+- **S6** Unique names ignoring accents (roadmap): "today `NOCASE` folds ASCII only, so "Alimentación" and "Alimentacion" count as different (R21). Needs an index migration."
+- **S7** CI on GitHub Actions (roadmap): "runs the repository checks (`pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`; `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`)."
+
+## Tasks
+
+- [ ] T1 — S1 — writer (docs) — commit: pending
+- [ ] T2 — S2 — writer (Risk: item 1, restore replaces stored data) — commit: pending
+- [ ] T3 — S3 — writer (Risk: items 2, 5, dialog plugin dependency and capability) — commit: pending
+- [ ] T4 — S4 — writer — commit: pending
+- [ ] T5 — S5 — writer — commit: pending
+- [ ] T6 — S6 — writer (Risk: item 1, index migration on existing data) — commit: pending
+- [ ] T7 — S7 — writer (Risk: item 5, CI) — commit: pending
+
+## Log
+
+- **L1** (user, accepting to open PR #2 and then start v1.1 with automatic backups): "dale"
+- **L2** (user, backup behaviour): "Al abrir, como mucho una por día (Recomendado)"; "Las últimas 7"; "Aviso fijo en la app hasta elegirla (Recomendado)"; "Elegís copia, confirmás y se guarda la actual (Recomendado)"
+- **L3** Decision (parent): the backup folder setting lives outside the database so restoring a backup cannot change where backups go; consistency via the SQLite online backup API, not a file copy.

@@ -63,6 +63,15 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R20.** Archived accounts and categories can be unarchived (restored).
 - **R21.** Account names are unique, and category names are unique. Archived accounts and categories count, so unarchiving never creates a duplicate.
 
+**Backups**
+
+- **R22.** Backups are automatic. When the app starts, it makes a backup if a backup folder is chosen and no backup was made yet on the current calendar day (local date). There is at most one automatic backup per day, and no manual step is needed.
+- **R23.** The user chooses the backup folder (for example iCloud Drive or an external disk). The chosen folder is stored outside the database, so restoring a backup never changes it.
+- **R24.** contaman keeps the 7 most recent backups it made in the backup folder and deletes older ones. It never deletes any other file in that folder.
+- **R25.** While no backup folder is chosen, the app shows a fixed warning until one is chosen, and no backup is made.
+- **R26.** Restore is a user action: the user chooses a backup and confirms. Before replacing the current database, the app saves a backup of it.
+- **R27.** A backup is a consistent copy of the database made while the app is open (SQLite online backup), never a raw copy of the database file.
+
 **Categories**
 
 - **R5.** Categories are editable by Dani and each is typed as expense or income.
@@ -96,6 +105,7 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **Categories management:** create, edit, archive, and unarchive categories.
 - **Movements list:** list of movements with create, edit, and delete.
 - **Monthly summary:** summary for a selected month as described in R13–R15.
+- **Copias (backups) view:** choose the backup folder, see the available backups, and restore one after confirming (R23, R26). While no folder is chosen, the fixed warning of R25 is visible in the app.
 
 No further UI details are specified in v1.
 
