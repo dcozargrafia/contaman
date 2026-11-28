@@ -1,0 +1,569 @@
+//! SQLite database: opening, connection settings, versioned schema and transactions.
+
+use std::fmt;
+use std::path::Path;
+use std::time::Duration;
+
+use rusqlite::{Connection, Transaction, TransactionBehavior};
+
+/// How long a connection waits for another process holding the write lock (the v1.1 MCP
+/// server will share the file) before failing with "database is locked".
+const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Ordered schema migrations. `PRAGMA user_version` stores how many have been applied, so
+/// migration N+1 is appended here and never edits an earlier entry.
+const MIGRATIONS: &[&str] = &[
+    // v1: initial schema (spec §3).
+    //
+    // - Amounts are INTEGER cents (R2); `typeof(...) = 'integer'` stops SQLite's type
+    //   affinity from silently storing a float.
+    // - Dates are ISO `YYYY-MM-DD` text: it sorts chronologically, month filtering is a
+    //   prefix match, and it carries no timezone (a movement is a calendar day, not an
+    //   instant). SQLite has no native date type anyway.
+    // - No ON DELETE CASCADE and no deletes of accounts/categories: they are archived (R4, R6).
+    // - R18 (category kind must match the movement type) spans two tables, so it is
+    //   enforced by the movement operations, not here.
+    // - `ajuste` amounts are only constrained to be integers: whether a zero adjustment is
+    //   allowed is a balance-operation decision.
+    "
+    CREATE TABLE accounts (
+        id              INTEGER PRIMARY KEY,
+        name            TEXT NOT NULL,
+        opening_balance INTEGER NOT NULL CHECK (typeof(opening_balance) = 'integer'),
+        archived        INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))
+    );
+
+    CREATE TABLE categories (
+        id       INTEGER PRIMARY KEY,
+        name     TEXT NOT NULL,
+        kind     TEXT NOT NULL CHECK (kind IN ('expense', 'income')),
+        archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))
+    );
+
+    CREATE TABLE movements (
+        id                     INTEGER PRIMARY KEY,
+        type                   TEXT NOT NULL
+            CHECK (type IN ('gasto', 'ingreso', 'transferencia', 'ajuste')),
+        date                   TEXT NOT NULL
+            CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        amount                 INTEGER NOT NULL CHECK (typeof(amount) = 'integer'),
+        account_id             INTEGER NOT NULL REFERENCES accounts (id),
+        destination_account_id INTEGER REFERENCES accounts (id),
+        category_id            INTEGER REFERENCES categories (id),
+        note                   TEXT,
+        -- R9, R17: positive amounts, except the signed `ajuste`.
+        CHECK (type = 'ajuste' OR amount > 0),
+        -- R7: gasto/ingreso need a category; transferencia/ajuste have none.
+        CHECK ((type IN ('gasto', 'ingreso')) = (category_id IS NOT NULL)),
+        -- R9: only a transfer has a destination, and it differs from the origin.
+        CHECK (
+            CASE type
+                WHEN 'transferencia'
+                    THEN destination_account_id IS NOT NULL
+                         AND destination_account_id <> account_id
+                ELSE destination_account_id IS NULL
+            END
+        )
+    );
+
+    CREATE INDEX movements_date ON movements (date);
+    CREATE INDEX movements_account ON movements (account_id);
+    CREATE INDEX movements_destination ON movements (destination_account_id);
+    ",
+    // v2: unique names (R21). NOCASE makes "Bank" and "bank" collide (ASCII letters only);
+    // archived rows are indexed too, so unarchiving never creates a duplicate. The
+    // operations store the trimmed name, so surrounding spaces never reach the index.
+    // Fails on a file that already holds duplicates; none exist before the account and
+    // category operations (v1 had no way to create them).
+    "
+    CREATE UNIQUE INDEX accounts_name ON accounts (name COLLATE NOCASE);
+    CREATE UNIQUE INDEX categories_name ON categories (name COLLATE NOCASE);
+    ",
+];
+
+/// Error returned by the database layer.
+#[derive(Debug)]
+pub enum Error {
+    /// SQLite reported an error (constraint violation, I/O, lock timeout...).
+    Sqlite(rusqlite::Error),
+    /// The file was written by a newer contaman than this build understands.
+    UnsupportedSchemaVersion { found: usize, supported: usize },
+    /// An account or category name is empty once surrounding whitespace is trimmed.
+    EmptyName,
+    /// Another account (or category) already has this name, ignoring case (R21).
+    DuplicateName,
+    /// No account, category or movement has the given id.
+    NotFound,
+    /// A movement amount is not a positive number of cents (R9, R17).
+    InvalidAmount,
+    /// A movement date is not a real calendar date written as `YYYY-MM-DD`.
+    InvalidDate,
+    /// The category's kind does not fit the movement type (R18).
+    WrongCategoryKind,
+    /// A transfer names the same account as origin and destination (R9).
+    SameAccount,
+    /// A movement would start using an archived account or category (R4, R6).
+    Archived,
+    /// `ajuste` movements cannot be edited (R19).
+    AdjustmentNotEditable,
+    /// An `ajuste` can only come from entering the real balance, never from creating or
+    /// editing a movement (R8, R19).
+    AdjustmentNotAllowed,
+    /// A summary month is not 1-12 or its year is not 0-9999.
+    InvalidMonth,
+    /// A computed amount does not fit in an `i64` number of cents.
+    AmountOutOfRange,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::Sqlite(err) => write!(f, "database error: {err}"),
+            Error::UnsupportedSchemaVersion { found, supported } => write!(
+                f,
+                "database schema version {found} is newer than the supported version {supported}"
+            ),
+            Error::EmptyName => write!(f, "the name cannot be empty"),
+            Error::DuplicateName => write!(f, "that name is already in use"),
+            Error::NotFound => write!(f, "not found"),
+            Error::InvalidAmount => write!(f, "the amount must be greater than zero"),
+            Error::InvalidDate => write!(f, "the date must be a real date as YYYY-MM-DD"),
+            Error::WrongCategoryKind => {
+                write!(f, "the category type does not match the movement type")
+            }
+            Error::SameAccount => write!(f, "origin and destination must be different accounts"),
+            Error::Archived => write!(f, "archived accounts and categories cannot be used"),
+            Error::AdjustmentNotEditable => write!(f, "an adjustment cannot be edited"),
+            Error::AdjustmentNotAllowed => {
+                write!(f, "an adjustment is created by entering the real balance")
+            }
+            Error::InvalidMonth => write!(f, "the month must be 1-12 of a year from 0 to 9999"),
+            Error::AmountOutOfRange => write!(f, "the amount is too large"),
+        }
+    }
+}
+
+impl std::error::Error for Error {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Error::Sqlite(err) => Some(err),
+            Error::UnsupportedSchemaVersion { .. }
+            | Error::EmptyName
+            | Error::DuplicateName
+            | Error::NotFound
+            | Error::InvalidAmount
+            | Error::InvalidDate
+            | Error::WrongCategoryKind
+            | Error::SameAccount
+            | Error::Archived
+            | Error::AdjustmentNotEditable
+            | Error::AdjustmentNotAllowed
+            | Error::InvalidMonth
+            | Error::AmountOutOfRange => None,
+        }
+    }
+}
+
+impl From<rusqlite::Error> for Error {
+    fn from(err: rusqlite::Error) -> Self {
+        Error::Sqlite(err)
+    }
+}
+
+/// An open contaman database with its schema up to date.
+pub struct Database {
+    conn: Connection,
+}
+
+impl Database {
+    /// Opens (creating it if missing) the database at `path`, configures the connection and
+    /// applies any pending migrations.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, Error> {
+        let mut conn = Connection::open(path)?;
+        conn.busy_timeout(BUSY_TIMEOUT)?;
+        // WAL lets a reader and a writer (two processes) work at once. The mode is stored in
+        // the file and cannot be changed inside a transaction, so it is set before migrating.
+        conn.pragma_update(None, "journal_mode", "WAL")?;
+        // SQLite does not enforce foreign keys unless asked, per connection.
+        conn.pragma_update(None, "foreign_keys", true)?;
+        migrate(&mut conn)?;
+        Ok(Self { conn })
+    }
+
+    /// Read access to the connection, for queries.
+    pub fn connection(&self) -> &Connection {
+        &self.conn
+    }
+
+    /// Runs `work` in a transaction: committed if it returns `Ok`, rolled back if it returns
+    /// `Err` (or panics). The transaction takes the write lock up front (`IMMEDIATE`) so a
+    /// concurrent process waits on the busy timeout instead of failing midway when upgrading
+    /// from read to write.
+    pub fn transaction<T, E>(
+        &mut self,
+        work: impl FnOnce(&Transaction<'_>) -> Result<T, E>,
+    ) -> Result<T, E>
+    where
+        E: From<Error>,
+    {
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|err| E::from(Error::from(err)))?;
+        let value = work(&tx)?;
+        tx.commit().map_err(|err| E::from(Error::from(err)))?;
+        Ok(value)
+    }
+}
+
+/// Applies the migrations newer than the file's `user_version`, atomically.
+fn migrate(conn: &mut Connection) -> Result<(), Error> {
+    // IMMEDIATE and reading the version inside the transaction: if two processes open a
+    // fresh file together, the second waits, then sees the first one's work and skips it.
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let current: usize = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if current > MIGRATIONS.len() {
+        return Err(Error::UnsupportedSchemaVersion {
+            found: current,
+            supported: MIGRATIONS.len(),
+        });
+    }
+    for migration in &MIGRATIONS[current..] {
+        tx.execute_batch(migration)?;
+    }
+    // Writes the new version, which is the count of migrations.
+    tx.pragma_update(None, "user_version", MIGRATIONS.len())?;
+    tx.commit()?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    /// A database in a fresh temp dir; the dir is deleted when the guard drops.
+    fn open_temp() -> (TempDir, Database) {
+        let dir = TempDir::new().unwrap();
+        let db = Database::open(dir.path().join("contaman.db")).unwrap();
+        (dir, db)
+    }
+
+    fn count(db: &Database, table: &str) -> i64 {
+        db.connection()
+            .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    }
+
+    fn pragma_i64(db: &Database, name: &str) -> i64 {
+        db.connection()
+            .pragma_query_value(None, name, |r| r.get(0))
+            .unwrap()
+    }
+
+    /// Two accounts (ids 1, 2) and one category per kind (ids 1 expense, 2 income).
+    fn seed(db: &Database) {
+        db.connection()
+            .execute_batch(
+                "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 0), ('Cash', 0);
+                 INSERT INTO categories (name, kind) VALUES ('Food', 'expense'), ('Salary', 'income');",
+            )
+            .unwrap();
+    }
+
+    /// Inserts a movement; NULL columns are passed as `None`.
+    fn insert_movement(
+        db: &Database,
+        kind: &str,
+        amount: i64,
+        account: i64,
+        destination: Option<i64>,
+        category: Option<i64>,
+    ) -> rusqlite::Result<usize> {
+        db.connection().execute(
+            "INSERT INTO movements (type, date, amount, account_id, destination_account_id, category_id)
+             VALUES (?1, '2026-01-31', ?2, ?3, ?4, ?5)",
+            rusqlite::params![kind, amount, account, destination, category],
+        )
+    }
+
+    #[test]
+    fn open_creates_the_schema_and_records_its_version() {
+        let (_dir, db) = open_temp();
+
+        assert_eq!(pragma_i64(&db, "user_version"), MIGRATIONS.len() as i64);
+        assert_eq!(count(&db, "accounts"), 0);
+        assert_eq!(count(&db, "categories"), 0);
+        assert_eq!(count(&db, "movements"), 0);
+    }
+
+    #[test]
+    fn reopening_keeps_the_data_and_does_not_reapply_migrations() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        let db = Database::open(&path).unwrap();
+        seed(&db);
+        drop(db);
+
+        // Re-running the initial CREATE TABLEs would fail, so success proves they were skipped.
+        let db = Database::open(&path).unwrap();
+
+        assert_eq!(count(&db, "accounts"), 2);
+        assert_eq!(pragma_i64(&db, "user_version"), MIGRATIONS.len() as i64);
+    }
+
+    #[test]
+    fn opening_a_v1_file_upgrades_it_to_v2_keeping_its_data() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute(
+            "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100)",
+            [],
+        )
+        .unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        drop(conn);
+
+        let db = Database::open(&path).unwrap();
+
+        assert_eq!(pragma_i64(&db, "user_version"), 2);
+        assert_eq!(count(&db, "accounts"), 1);
+    }
+
+    #[test]
+    fn an_upgraded_v1_file_rejects_a_duplicate_account_name() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute(
+            "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100)",
+            [],
+        )
+        .unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        drop(conn);
+        let mut db = Database::open(&path).unwrap();
+
+        let result = db.create_account("bank", 5);
+
+        assert!(matches!(result, Err(Error::DuplicateName)));
+        assert_eq!(count(&db, "accounts"), 1);
+    }
+
+    #[test]
+    fn foreign_keys_stay_enforced_after_a_transaction() {
+        let (_dir, mut db) = open_temp();
+
+        db.transaction(|_tx| Ok::<(), Error>(())).unwrap();
+
+        assert_eq!(pragma_i64(&db, "foreign_keys"), 1);
+    }
+
+    #[test]
+    fn open_refuses_a_database_from_a_newer_version() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        let future = MIGRATIONS.len() + 1;
+        Connection::open(&path)
+            .unwrap()
+            .pragma_update(None, "user_version", future)
+            .unwrap();
+
+        let result = Database::open(&path);
+
+        assert!(matches!(
+            result,
+            Err(Error::UnsupportedSchemaVersion { found, .. }) if found == future
+        ));
+    }
+
+    #[test]
+    fn connection_uses_wal_foreign_keys_and_a_busy_timeout() {
+        let (_dir, db) = open_temp();
+
+        let mode: String = db
+            .connection()
+            .pragma_query_value(None, "journal_mode", |r| r.get(0))
+            .unwrap();
+        assert_eq!(mode, "wal");
+        assert_eq!(pragma_i64(&db, "foreign_keys"), 1);
+        assert_eq!(
+            pragma_i64(&db, "busy_timeout"),
+            BUSY_TIMEOUT.as_millis() as i64
+        );
+    }
+
+    #[test]
+    fn valid_movements_of_every_type_are_accepted() {
+        let (_dir, db) = open_temp();
+        seed(&db);
+
+        insert_movement(&db, "gasto", 1250, 1, None, Some(1)).unwrap();
+        insert_movement(&db, "ingreso", 100000, 1, None, Some(2)).unwrap();
+        insert_movement(&db, "transferencia", 500, 1, Some(2), None).unwrap();
+        insert_movement(&db, "ajuste", -300, 1, None, None).unwrap();
+
+        assert_eq!(count(&db, "movements"), 4);
+    }
+
+    #[test]
+    fn invalid_movements_are_rejected_and_leave_the_table_unchanged() {
+        let (_dir, db) = open_temp();
+        seed(&db);
+        insert_movement(&db, "gasto", 100, 1, None, Some(1)).unwrap();
+
+        let cases = [
+            (
+                "zero amount on gasto",
+                insert_movement(&db, "gasto", 0, 1, None, Some(1)),
+            ),
+            (
+                "negative amount on gasto",
+                insert_movement(&db, "gasto", -5, 1, None, Some(1)),
+            ),
+            (
+                "negative amount on ingreso",
+                insert_movement(&db, "ingreso", -5, 1, None, Some(2)),
+            ),
+            (
+                "zero amount on transferencia",
+                insert_movement(&db, "transferencia", 0, 1, Some(2), None),
+            ),
+            (
+                "transferencia to the same account",
+                insert_movement(&db, "transferencia", 500, 1, Some(1), None),
+            ),
+            (
+                "transferencia without destination",
+                insert_movement(&db, "transferencia", 500, 1, None, None),
+            ),
+            (
+                "transferencia with category",
+                insert_movement(&db, "transferencia", 500, 1, Some(2), Some(1)),
+            ),
+            (
+                "gasto without category",
+                insert_movement(&db, "gasto", 100, 1, None, None),
+            ),
+            (
+                "ingreso without category",
+                insert_movement(&db, "ingreso", 100, 1, None, None),
+            ),
+            (
+                "ajuste with category",
+                insert_movement(&db, "ajuste", 100, 1, None, Some(1)),
+            ),
+            (
+                "ajuste with destination",
+                insert_movement(&db, "ajuste", 100, 1, Some(2), None),
+            ),
+            (
+                "gasto with destination",
+                insert_movement(&db, "gasto", 100, 1, Some(2), Some(1)),
+            ),
+            (
+                "unknown type",
+                insert_movement(&db, "regalo", 100, 1, None, Some(1)),
+            ),
+            (
+                "unknown account",
+                insert_movement(&db, "gasto", 100, 99, None, Some(1)),
+            ),
+            (
+                "unknown category",
+                insert_movement(&db, "gasto", 100, 1, None, Some(99)),
+            ),
+        ];
+
+        for (name, result) in cases {
+            assert!(result.is_err(), "{name} should be rejected");
+        }
+        assert_eq!(count(&db, "movements"), 1);
+    }
+
+    #[test]
+    fn amounts_must_be_integer_cents_not_floats() {
+        let (_dir, db) = open_temp();
+        seed(&db);
+
+        let float_amount = db.connection().execute(
+            "INSERT INTO movements (type, date, amount, account_id, category_id)
+             VALUES ('gasto', '2026-01-31', 12.5, 1, 1)",
+            [],
+        );
+
+        assert!(float_amount.is_err());
+        assert_eq!(count(&db, "movements"), 0);
+    }
+
+    #[test]
+    fn movement_dates_must_be_iso_calendar_dates() {
+        let (_dir, db) = open_temp();
+        seed(&db);
+
+        let bad_date = db.connection().execute(
+            "INSERT INTO movements (type, date, amount, account_id, category_id)
+             VALUES ('gasto', '31/01/2026', 100, 1, 1)",
+            [],
+        );
+
+        assert!(bad_date.is_err());
+        assert_eq!(count(&db, "movements"), 0);
+    }
+
+    #[test]
+    fn an_account_with_movements_cannot_be_hard_deleted() {
+        let (_dir, db) = open_temp();
+        seed(&db);
+        insert_movement(&db, "gasto", 100, 1, None, Some(1)).unwrap();
+
+        let delete = db
+            .connection()
+            .execute("DELETE FROM accounts WHERE id = 1", []);
+
+        assert!(delete.is_err());
+        assert_eq!(count(&db, "accounts"), 2);
+        assert_eq!(count(&db, "movements"), 1);
+    }
+
+    #[test]
+    fn transaction_commits_when_the_work_succeeds() {
+        let (_dir, mut db) = open_temp();
+
+        let result: Result<(), Error> = db.transaction(|tx| {
+            tx.execute(
+                "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 0)",
+                [],
+            )?;
+            Ok(())
+        });
+
+        assert!(result.is_ok());
+        assert_eq!(count(&db, "accounts"), 1);
+    }
+
+    #[test]
+    fn transaction_rolls_back_every_change_when_the_work_fails() {
+        let (_dir, mut db) = open_temp();
+
+        let result: Result<(), Error> = db.transaction(|tx| {
+            tx.execute(
+                "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 0)",
+                [],
+            )?;
+            // Violates the movements CHECKs, after a successful insert in the same transaction.
+            tx.execute(
+                "INSERT INTO movements (type, date, amount, account_id, category_id)
+                 VALUES ('gasto', '2026-01-31', -1, 1, NULL)",
+                [],
+            )?;
+            Ok(())
+        });
+
+        assert!(matches!(result, Err(Error::Sqlite(_))));
+        assert_eq!(count(&db, "accounts"), 0);
+    }
+}

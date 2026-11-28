@@ -1,0 +1,10 @@
+{
+  "title": "contaman v1 — vistas principales",
+  "brief": "Tres direcciones visuales para Cuentas, Categorías, Movimientos y Resumen mensual de contaman (app de escritorio local, ventana ~1000×700, EUR es-ES, interfaz en español). Sin estilos inline ni recursos externos en la implementación.",
+  "feature": "odd/tasks/contaman-v1.md",
+  "artboards": [
+    { "file": "01-sidebar-ledger.html", "title": "Libro mayor (barra lateral)", "tradeoff": "Denso, tablas y acciones siempre visibles; sobrio y muy práctico, pero menos personalidad y más ruido con muchas filas.", "width": 1000, "height": 700 },
+    { "file": "02-notebook-tabs.html", "title": "Cuaderno (pestañas superiores)", "tradeoff": "Columna única cálida y legible, movimientos por día y resumen tipo extracto; menos datos por pantalla y acciones como enlaces, más lento para operar en masa.", "width": 1000, "height": 700 },
+    { "file": "03-dashboard-cards.html", "title": "Panel de tarjetas (raíl de iconos)", "tradeoff": "Cifras grandes y resumen visual inmediato, oscuro por defecto; ocupa más espacio por elemento y es el más costoso de implementar y mantener.", "width": 1000, "height": 700 }
+  ]
+}

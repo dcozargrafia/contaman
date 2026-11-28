@@ -61,6 +61,7 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R3.** Multiple accounts are allowed; each has an opening balance.
 - **R4.** Accounts are never hard-deleted; they are archived. Archived accounts are hidden when creating new movements; their history is kept. Archived accounts can be unarchived (see R20).
 - **R20.** Archived accounts and categories can be unarchived (restored).
+- **R21.** Account names are unique, and category names are unique. Archived accounts and categories count, so unarchiving never creates a duplicate.
 
 **Categories**
 
@@ -102,7 +103,7 @@ No further UI details are specified in v1.
 
 - Domain rules and data access live in a core layer independent of the React UI, so the v1.1 MCP process can reuse it.
 - Two processes are expected to use the same SQLite file later: use WAL mode and transactions.
-- Where the core layer lives is left to implementation planning (see Open decisions).
+- The core layer is a Rust crate (working name `core`) using `rusqlite`; the Tauri app exposes it to the React UI through typed Tauri commands, and the v1.1 MCP server will be a separate Rust binary reusing the same crate.
 
 ## 7. Key decisions
 
@@ -110,6 +111,7 @@ No further UI details are specified in v1.
 - **Transfers as their own type:** modeling a transfer as an income plus an expense would inflate the summary.
 - **Integer cents:** avoids floating-point errors (e.g. 0.1 + 0.2).
 - **MCP deferred to v1.1:** domain rules will still change during v1.
+- **Core layer in Rust:** one implementation of the rules and one SQLite driver for both processes; real transactions (`tauri-plugin-sql` uses a connection pool and does not reliably support BEGIN/COMMIT, see tauri-apps/plugins-workspace#886); domain rules testable with `cargo test` without the UI; Tauri already requires Rust. The v1.1 MCP server will use the official Rust MCP SDK (`rmcp`). Trade-off accepted: Dani learns Rust for the core.
 - **No login in v1:** in a local app, a login without database encryption protects nothing (the file is readable with `sqlite3`); real protection would require SQLCipher, and preparing for multi-user now would be YAGNI.
 
 ## 8. Roadmap
@@ -120,5 +122,4 @@ No further UI details are specified in v1.
 
 ## 9. Open decisions
 
-1. **Location of the core layer:** Tauri Rust side vs a shared TypeScript module. Deliberately left to implementation planning.
-2. **v1.1 MCP permissions:** read + create only, or more (edit/delete). To be decided when v1.1 starts.
+1. **v1.1 MCP permissions:** read + create only, or more (edit/delete). To be decided when v1.1 starts.

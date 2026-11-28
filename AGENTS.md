@@ -19,12 +19,51 @@ Do not invent requirements; if the spec is silent or wrong, ask and update the s
 
 ## Current state
 
-Only the spec exists. There is no code, and no project structure yet.
-The location of the core layer (Tauri Rust side vs shared TypeScript module) is an open decision (spec §9).
+Core has the database layer only (`Database`: open, WAL, foreign keys, `user_version` migrations, transactions; schema in `crates/core/src/database.rs`). Accounts and categories operations exist as `Database` methods (`accounts.rs`, `categories.rs`; create, edit, archive, unarchive, list; unique names, R21, via migration 2; category kind is not editable). Movements exist as `Database` methods (`movements.rs`; create, edit, delete, list; dates validated by hand as real `YYYY-MM-DD`; edit may change the type among gasto/ingreso/transferencia; an unchanged archived reference stays valid on edit; `list_movements` includes `ajuste`, which can be deleted but never created or edited there). Balances and adjustments exist as `Database` methods (`balances.rs`; `account_balance`, `account_balances` including archived accounts, and `adjust_balance`, which returns `Ok(None)` when the real balance already matches). The monthly summary exists as `Database::monthly_summary(year, month)` (`summary.rs`; income, expenses, net, a separate signed ajustes line that net excludes, and a per-category breakdown including archived categories; transfers excluded; invalid month is `Error::InvalidMonth`). The Tauri app exposes every operation the UI needs as a thin typed command (`src-tauri/src/commands.rs`; no business rules); the UI has the app shell (T8: sidebar, Cuentas and Categorías views), the Movimientos view (T9) and the Resumen mensual view (T10).
+Decided: the core layer is a Rust crate using `rusqlite` (spec §6, §7); the React UI calls it through typed Tauri commands.
+
+App layer (T7):
+
+- The database is `contaman.db` in the Tauri app data directory (`app.path().app_data_dir()`), created at startup and kept in managed state behind a `Mutex` (`src-tauri/src/state.rs`). A startup failure is stored, not panicked: every command then fails with code `startup_failed`.
+- Commands return `{ code, message }` errors: one stable snake_case code per `contaman_core::Error` variant (`src-tauri/src/error.rs`; the `From` impl has no wildcard arm, so a new variant must get a code). The Sqlite detail goes to stderr, never to the UI.
+- JSON shapes live in `src-tauri/src/dto.rs` (core has no serde). The TypeScript side is hand-written in `src/api/types.ts`; `src/api/contract.json` is the shared fixture: a Rust test checks the serialized DTOs against it and a vitest test checks the TS types against it. Change a shape in all three.
+- The UI MUST call the core only through `src/api/index.ts` (one wrapper per command; camelCase argument keys, Tauri converts them to snake_case). Amounts are `number` cents (safe below 2^53).
+- Security: `src-tauri/tauri.conf.json` sets a strict CSP (`connect-src ipc: http://ipc.localhost`; no inline scripts or styles in production) and a looser `devCsp` for the Vite dev server. The capability `default` grants no plugin permissions: app commands registered with `invoke_handler` are not gated while the app defines no ACL manifest. IPC under the strict production CSP was verified at runtime with the debug build (create account, create category, adjust balance, data persisted across restart).
+
+UI layer (T8):
+
+- Feature folders in `src`: `accounts`, `categories`; `shared` holds the money helpers (`money.ts`: es-ES EUR formatting, string-based parsing to cents), the Spanish error messages by `ApiErrorCode` (`errors.ts`, one `Record`, so a new code must get a message), the accessible `Dialog` and small hooks/parts. The visual spec is `design/v1-views/01-sidebar-ledger.html`; styles are plain CSS files (`src/shared/ui.css`, `src/App.css`), never inline `style` attributes.
+- The Cuentas total counts active accounts only; archived accounts can be unarchived or edited, not adjusted. Editing an account is confirmed in a second dialog step (spec §5).
+- Verified at runtime: the Cuentas and Categorías views were run in the Tauri window with the debug build.
+
+UI layer (T9):
+
+- `src/movements`: `MovementsView` lists every movement newest first (archived accounts and categories included, names resolved from `listAccounts("all")`/`listCategories("all")`), with `MovementFormDialog` (create/edit gasto, ingreso, transferencia; the type can change on edit) and `DeleteMovementDialog` (confirmation, permanent delete). An `ajuste` row offers delete only.
+- New choices offer active accounts and categories of the type's kind; an edit also keeps the archived account/category the movement already uses. Amounts must parse to positive cents on the client, otherwise the form shows the amount message without calling the API; everything else is validated by the core and shown through `src/shared/errors.ts`. Dates use `<input type="date">` (`YYYY-MM-DD`), shown as `dd/mm/yyyy`.
+- Verified at runtime: the Movimientos view was run in the Tauri window with the debug build.
+
+UI layer (T10):
+
+- `src/summary`: `SummaryView` shows one month (default: the current month; previous/next buttons, across year boundaries) from `monthlySummary(year, month)`: income, expenses, net (signed), the separate ajustes line (labelled as not counted as income or expense; net excludes it, R15) and the per-category totals for expenses and incomes in the order the core returns them (archived categories included). Each month is a separate load (`MonthSummary` keyed by month), so a new month starts in the loading state; an empty month (no categories and no ajustes) shows a message instead of the figures.
+- Category bars use discrete width classes (`w5`…`w100`, steps of 5 in `src/App.css`, relative to the largest total of the section), never inline `style` (strict CSP).
+- Verified at runtime: the Resumen view was run in the Tauri window with the debug build.
+
+Structure:
+
+- `Cargo.toml` — workspace with members `crates/core` and `src-tauri`.
+- `crates/core` — package `contaman-core`, no Tauri dependency; SQLite database layer in `database.rs`.
+- `src-tauri` — Tauri 2 app crate (`contaman`), depends on `contaman-core`.
+- `src` — React + TypeScript frontend (Vite, tests with vitest + Testing Library); `src/api` is the typed wrapper over the Tauri commands.
 
 ## Commands
 
-None yet. To be filled in when the project is scaffolded.
+Use pnpm.
+
+- `pnpm install`, `pnpm tauri dev` (run the app), `pnpm tauri build --debug --no-bundle` (compile check)
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check` (`pnpm format` to fix), `pnpm test`
+- `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`
+
+Rust needs `. "$HOME/.cargo/env"` if cargo is not on PATH. typescript is pinned to 6.x because typescript-eslint does not support 7 yet.
 
 ## Keeping this file current
 

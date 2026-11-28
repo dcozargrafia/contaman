@@ -1,0 +1,13 @@
+[package]
+name = "contaman-core"
+version = "0.1.0"
+description = "contaman domain rules and data access, independent of the UI"
+edition = "2024"
+
+[dependencies]
+# `bundled` compiles SQLite into the binary, so the app never depends on a system SQLite.
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[dev-dependencies]
+# WAL mode does not apply to in-memory databases, so tests use real files in a temp dir.
+tempfile = "3"

@@ -1,0 +1,34 @@
+// The one place that turns a failed command into text for the user.
+
+import { ApiError, type ApiErrorCode } from "../api";
+
+export const INVALID_AMOUNT_MESSAGE =
+  "Introduce un importe válido, por ejemplo 12,50 (máximo dos decimales)";
+
+const MESSAGES: Record<ApiErrorCode, string> = {
+  database: "Error en la base de datos. Inténtalo de nuevo",
+  unsupported_schema_version:
+    "La base de datos pertenece a una versión más reciente de contaman",
+  empty_name: "El nombre no puede estar vacío",
+  duplicate_name: "Ya existe una cuenta o categoría con ese nombre",
+  not_found: "No se encontró el elemento: puede que ya no exista",
+  invalid_amount: "El importe no es válido",
+  invalid_date: "La fecha no es válida",
+  wrong_category_kind: "La categoría no es del tipo del movimiento",
+  same_account: "La cuenta de origen y la de destino deben ser distintas",
+  archived: "La cuenta o categoría está archivada",
+  adjustment_not_editable:
+    "Un ajuste no se puede editar: elimínalo y crea uno nuevo",
+  adjustment_not_allowed: "Un ajuste solo se crea indicando el saldo real",
+  invalid_month: "El mes no es válido",
+  amount_out_of_range: "El importe es demasiado grande",
+  startup_failed:
+    "La base de datos no se pudo abrir. Cierra contaman y vuelve a abrirlo",
+  internal: "Error interno. Inténtalo de nuevo",
+  unknown: "Ha ocurrido un error inesperado",
+};
+
+/** Spanish message for any thrown value. */
+export function errorMessage(error: unknown): string {
+  return MESSAGES[error instanceof ApiError ? error.code : "unknown"];
+}

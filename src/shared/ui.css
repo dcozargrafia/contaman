@@ -1,0 +1,417 @@
+/* Design tokens and shared controls (design/v1-views/01-sidebar-ledger.html). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #f4f5f7;
+  --surface: #fff;
+  --ink: #1c2430;
+  --mute: #566273;
+  --line: #dde1e7;
+  --accent: #0b6e6e;
+  --accent-ink: #fff;
+  --pos: #14703a;
+  --neg: #a32a2a;
+  --side: #17212b;
+  --side-ink: #d6dde6;
+  --soft: #e7f1f1;
+  --warn: #6b5200;
+  --warnbg: #fff4cf;
+  --focus: #f5b83d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10151b;
+    --surface: #18202a;
+    --ink: #e6ebf1;
+    --mute: #9aa7b6;
+    --line: #2a3441;
+    --accent: #4fc0bd;
+    --accent-ink: #06201f;
+    --pos: #5fcf8c;
+    --neg: #ff8d8d;
+    --side: #0b0f14;
+    --soft: #1b2d2f;
+    --warn: #f3d57a;
+    --warnbg: #3a3010;
+  }
+}
+
+body {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 0.95rem;
+  margin: 0 0 8px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--mute);
+}
+
+.empty {
+  margin: 0;
+  padding: 14px;
+  color: var(--mute);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mute);
+  font-size: 0.85rem;
+}
+
+.btn {
+  cursor: pointer;
+  min-height: 36px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.btn.danger {
+  background: var(--neg);
+  border-color: var(--neg);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.btn.sm {
+  min-height: 30px;
+  padding: 3px 10px;
+  font-size: 0.85rem;
+}
+
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+.dialog:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn {
+    transition:
+      background-color 0.12s,
+      border-color 0.12s;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.notice {
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mute);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+td.r,
+th.r {
+  text-align: right;
+}
+
+.pos {
+  color: var(--pos);
+}
+
+.neg {
+  color: var(--neg);
+}
+
+.t-gasto {
+  color: var(--neg);
+}
+
+.t-ingreso {
+  color: var(--pos);
+}
+
+.t-transferencia {
+  color: var(--accent);
+}
+
+.t-ajuste {
+  color: var(--warn);
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 1px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  color: var(--mute);
+}
+
+.tag.arch {
+  background: var(--warnbg);
+  color: var(--warn);
+  border-color: transparent;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--soft);
+  font-weight: 600;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.list li:last-child {
+  border-bottom: 0;
+}
+
+.form-error {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--neg);
+  border-radius: 6px;
+  color: var(--neg);
+}
+
+/* Dialogs */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.dialog {
+  width: min(440px, 92vw);
+  padding: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.dialog h2 {
+  font-size: 1.15rem;
+  margin: 0 0 14px;
+}
+
+.dialog form {
+  display: grid;
+  gap: 14px;
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  font-size: 0.85rem;
+}
+
+.field input,
+.field select {
+  padding: 9px 10px;
+  min-height: 38px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.seg {
+  display: flex;
+}
+
+.seg label {
+  flex: 1;
+  position: relative;
+}
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+}
+
+.seg span {
+  display: block;
+  text-align: center;
+  padding: 8px 10px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.seg label:first-child span {
+  border-radius: 6px 0 0 6px;
+}
+
+.seg label:last-child span {
+  border-radius: 0 6px 6px 0;
+}
+
+.seg input:checked + span {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.seg input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}
