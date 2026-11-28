@@ -486,3 +486,222 @@ describe("MovementsView", () => {
     expect(screen.getByText("Compra semanal")).toBeTruthy();
   });
 });
+
+describe("MovementsView filters", () => {
+  async function openList() {
+    render(<MovementsView />);
+    await screen.findByText("Compra semanal");
+  }
+
+  function notes() {
+    return screen
+      .queryAllByRole("row")
+      .slice(1)
+      .map((r) => within(r).getAllByRole("cell")[2]?.textContent);
+  }
+
+  function filter(label: string, optionText: string) {
+    choose(screen.getByLabelText(label), optionText);
+  }
+
+  function search(text: string) {
+    fireEvent.change(screen.getByLabelText("Buscar en el concepto"), {
+      target: { value: text },
+    });
+  }
+
+  it("shows every movement while no filter is set", async () => {
+    await openList();
+
+    expect(notes()).toHaveLength(5);
+  });
+
+  it("filters by month using the movement date", async () => {
+    movements.push(
+      {
+        id: 6,
+        date: "2026-10-31",
+        amount: 100,
+        note: "Fin de octubre",
+        kind: { type: "gasto", accountId: 1, categoryId: 1 },
+      },
+      {
+        id: 7,
+        date: "2026-12-01",
+        amount: 100,
+        note: "Inicio de diciembre",
+        kind: { type: "gasto", accountId: 1, categoryId: 1 },
+      },
+    );
+    await openList();
+
+    filter("Mes", "octubre 2026");
+    expect(notes()).toEqual(["Fin de octubre"]);
+
+    filter("Mes", "diciembre 2026");
+    expect(notes()).toEqual(["Inicio de diciembre"]);
+
+    filter("Mes", "noviembre 2026");
+    expect(notes()).toHaveLength(5);
+  });
+
+  it("filters by account, matching a transfer by origin or destination", async () => {
+    await openList();
+
+    filter("Cuenta", "Ahorro");
+    expect(notes()).toEqual(["Ahorro mensual"]);
+
+    filter("Cuenta", "Cuenta corriente");
+    expect(notes()).toEqual([
+      "Compra semanal",
+      "Ahorro mensual",
+      "Proyecto web",
+      "Cuota",
+    ]);
+  });
+
+  it("offers archived accounts and categories, marked as archived", async () => {
+    await openList();
+
+    expect(optionNames(screen.getByLabelText("Cuenta"))).toContain(
+      "Cuenta antigua (archivada)",
+    );
+    expect(optionNames(screen.getByLabelText("Categoría"))).toContain(
+      "Gimnasio (archivada)",
+    );
+
+    filter("Categoría", "Gimnasio (archivada)");
+    expect(notes()).toEqual(["Cuota"]);
+  });
+
+  it("filters by category and leaves out movements without one", async () => {
+    await openList();
+
+    filter("Categoría", "Alimentación");
+
+    expect(notes()).toEqual(["Compra semanal"]);
+  });
+
+  it("filters by type", async () => {
+    await openList();
+
+    filter("Tipo", "transferencia");
+    expect(notes()).toEqual(["Ahorro mensual"]);
+
+    filter("Tipo", "ajuste");
+    expect(notes()).toEqual(["Cuadre de caja"]);
+  });
+
+  it("searches the note ignoring case and accents", async () => {
+    movements.push({
+      id: 6,
+      date: "2026-11-05",
+      amount: 100,
+      note: "Café con leche",
+      kind: { type: "gasto", accountId: 1, categoryId: 1 },
+    });
+    await openList();
+
+    search("CAFE");
+    expect(notes()).toEqual(["Café con leche"]);
+
+    search("cafÉ");
+    expect(notes()).toEqual(["Café con leche"]);
+  });
+
+  it("keeps ñ distinct from n when searching", async () => {
+    movements.push(
+      {
+        id: 6,
+        date: "2026-11-05",
+        amount: 100,
+        note: "Cañas",
+        kind: { type: "gasto", accountId: 1, categoryId: 1 },
+      },
+      {
+        id: 7,
+        date: "2026-11-04",
+        amount: 100,
+        note: "Canas",
+        kind: { type: "gasto", accountId: 1, categoryId: 1 },
+      },
+    );
+    await openList();
+
+    search("caña");
+    expect(notes()).toEqual(["Cañas"]);
+
+    search("cana");
+    expect(notes()).toEqual(["Canas"]);
+  });
+
+  it("does not match a movement without a note against a text", async () => {
+    movements.push({
+      id: 6,
+      date: "2026-11-05",
+      amount: 100,
+      note: null,
+      kind: { type: "gasto", accountId: 1, categoryId: 1 },
+    });
+    await openList();
+
+    search("a");
+
+    expect(notes()).not.toContain("—");
+  });
+
+  it("combines every filter with AND", async () => {
+    await openList();
+
+    filter("Cuenta", "Cuenta corriente");
+    filter("Tipo", "gasto");
+    expect(notes()).toEqual(["Compra semanal", "Cuota"]);
+
+    filter("Categoría", "Gimnasio (archivada)");
+    expect(notes()).toEqual(["Cuota"]);
+
+    filter("Mes", "noviembre 2026");
+    search("cuo");
+    expect(notes()).toEqual(["Cuota"]);
+
+    search("semanal");
+    expect(notes()).toEqual([]);
+  });
+
+  it("shows a message with 'Limpiar filtros' when nothing matches, and the button clears every filter", async () => {
+    await openList();
+    filter("Tipo", "ingreso");
+    search("zzz");
+
+    expect(
+      screen.getByText("Ningún movimiento coincide con los filtros."),
+    ).toBeTruthy();
+    expect(screen.queryByText("No hay movimientos todavía.")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+
+    expect(notes()).toHaveLength(5);
+    expect(
+      (screen.getByLabelText("Buscar en el concepto") as HTMLInputElement)
+        .value,
+    ).toBe("");
+    expect((screen.getByLabelText("Tipo") as HTMLSelectElement).value).toBe("");
+  });
+
+  it("keeps the filters after a movement is deleted", async () => {
+    await openList();
+    filter("Tipo", "gasto");
+
+    fireEvent.click(
+      within(row("Cuota")).getByRole("button", { name: /Eliminar/ }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Eliminar",
+      }),
+    );
+    await vi.waitFor(() => expect(screen.queryByText("Cuota")).toBeNull());
+
+    expect(notes()).toEqual(["Compra semanal"]);
+  });
+});

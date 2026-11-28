@@ -253,3 +253,16 @@ td.barcell {
 .card > .notice {
   border-top: 1px solid var(--line);
 }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.filters .field.grow {
+  flex: 1;
+  min-width: 12rem;
+}

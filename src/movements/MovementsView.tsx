@@ -10,6 +10,8 @@ import { formatCents } from "../shared/money";
 import { useLoad } from "../shared/useLoad";
 import { LoadState } from "../shared/ViewParts";
 import DeleteMovementDialog from "./DeleteMovementDialog";
+import { type Filters, matchesFilters, NO_FILTERS } from "./filters";
+import MovementFilters from "./MovementFilters";
 import MovementFormDialog, {
   type EditableMovement,
 } from "./MovementFormDialog";
@@ -58,6 +60,8 @@ function amountText(movement: Movement): { text: string; tone: string } {
 /** Movimientos: every movement, newest first, with create, edit and delete. */
 export default function MovementsView() {
   const [dialog, setDialog] = useState<DialogState>();
+  // Component state on purpose: leaving the view forgets the filters.
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const { state, reload, retry } = useLoad(fetchData);
 
   function done() {
@@ -68,6 +72,7 @@ export default function MovementsView() {
   const data = state.status === "ready" ? state.data : undefined;
   const accounts = data?.accounts ?? [];
   const categories = data?.categories ?? [];
+  const visible = data?.movements.filter((m) => matchesFilters(m, filters));
   const accountName = (id: number) =>
     accounts.find((a) => a.id === id)?.name ?? "—";
   const categoryName = (id: number) =>
@@ -106,9 +111,20 @@ export default function MovementsView() {
         error={state.status === "error" ? errorMessage(state.error) : undefined}
         onRetry={retry}
       >
+        {data && data.movements.length > 0 && (
+          <MovementFilters
+            filters={filters}
+            onChange={setFilters}
+            movements={data.movements}
+            accounts={accounts}
+            categories={categories}
+          />
+        )}
         <div className="card">
           {data?.movements.length === 0 ? (
             <p className="empty">No hay movimientos todavía.</p>
+          ) : visible?.length === 0 ? (
+            <p className="empty">Ningún movimiento coincide con los filtros.</p>
           ) : (
             <table>
               <thead>
@@ -127,7 +143,7 @@ export default function MovementsView() {
                 </tr>
               </thead>
               <tbody>
-                {data?.movements.map((movement) => {
+                {visible?.map((movement) => {
                   const date = formatDate(movement.date);
                   const label = `${movement.note ?? movement.kind.type} ${date}`;
                   const amount = amountText(movement);
