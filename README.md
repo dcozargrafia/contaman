@@ -38,6 +38,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these checks on every pull request and every push to `main`.
+
 ## Data
 
 The SQLite database is `contaman.db` in the app data directory of the OS (on macOS `~/Library/Application Support/com.contaman.app/`). It is created on first launch.

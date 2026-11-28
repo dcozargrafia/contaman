@@ -63,6 +63,8 @@ Use pnpm.
 - `pnpm typecheck`, `pnpm lint`, `pnpm format:check` (`pnpm format` to fix), `pnpm test`
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`
 
+CI (`.github/workflows/ci.yml`, GitHub Actions) runs all of these checks on every pull request and push to `main`: a `frontend` job (pnpm) and a `rust` job (Linux, Tauri system libraries, an empty `dist` folder because `frontendDist` must exist to compile `src-tauri`). Keep it in sync when the check commands change.
+
 Rust needs `. "$HOME/.cargo/env"` if cargo is not on PATH. typescript is pinned to 6.x because typescript-eslint does not support 7 yet.
 
 ## Keeping this file current
