@@ -21,7 +21,7 @@ contaman is a very simple personal-finance desktop app. It is a local native app
 - Multiple currencies (EUR only).
 - Budgets per category.
 - Bank CSV import.
-- MCP server (planned for v1.1, see Roadmap).
+- MCP server (planned for v1.3, see Roadmap).
 
 ## 3. Domain model
 
@@ -101,25 +101,64 @@ No further UI details are specified in v1.
 
 ## 6. Architecture constraints (v1)
 
-- Domain rules and data access live in a core layer independent of the React UI, so the v1.1 MCP process can reuse it.
+- Domain rules and data access live in a core layer independent of the React UI, so the v1.3 MCP process can reuse it.
 - Two processes are expected to use the same SQLite file later: use WAL mode and transactions.
-- The core layer is a Rust crate (working name `core`) using `rusqlite`; the Tauri app exposes it to the React UI through typed Tauri commands, and the v1.1 MCP server will be a separate Rust binary reusing the same crate.
+- The core layer is a Rust crate (working name `core`) using `rusqlite`; the Tauri app exposes it to the React UI through typed Tauri commands, and the v1.3 MCP server will be a separate Rust binary reusing the same crate.
 
 ## 7. Key decisions
 
 - **Tauri over GPUI:** GPUI is pre-1.0, has sparse documentation, and is all-Rust; Tauri allows a React/TypeScript UI.
 - **Transfers as their own type:** modeling a transfer as an income plus an expense would inflate the summary.
 - **Integer cents:** avoids floating-point errors (e.g. 0.1 + 0.2).
-- **MCP deferred to v1.1:** domain rules will still change during v1.
-- **Core layer in Rust:** one implementation of the rules and one SQLite driver for both processes; real transactions (`tauri-plugin-sql` uses a connection pool and does not reliably support BEGIN/COMMIT, see tauri-apps/plugins-workspace#886); domain rules testable with `cargo test` without the UI; Tauri already requires Rust. The v1.1 MCP server will use the official Rust MCP SDK (`rmcp`). Trade-off accepted: Dani learns Rust for the core.
+- **MCP deferred to v1.3:** domain rules will still change during v1, and the MCP server should come after data safety (v1.1) and the Movimientos filters (v1.2) that the agent will also use.
+- **Core layer in Rust:** one implementation of the rules and one SQLite driver for both processes; real transactions (`tauri-plugin-sql` uses a connection pool and does not reliably support BEGIN/COMMIT, see tauri-apps/plugins-workspace#886); domain rules testable with `cargo test` without the UI; Tauri already requires Rust. The v1.3 MCP server will use the official Rust MCP SDK (`rmcp`). Trade-off accepted: Dani learns Rust for the core.
 - **No login in v1:** in a local app, a login without database encryption protects nothing (the file is readable with `sqlite3`); real protection would require SQLCipher, and preparing for multi-user now would be YAGNI.
 
 ## 8. Roadmap
 
-- **v1.1 (right after v1):** MCP server so an AI agent can operate contaman, built on the same domain layer. Likely read + create only, no edit/delete; to be decided then.
-- **Later:** budgets per category; bank CSV import (deceptively hard: per-bank formats, deduplication, categorization).
-- **Out of scope:** multiple currencies; login (deferred, see Key decisions).
+### v1.1 — Data safety
+
+- **Automatic backups:** the app makes them by itself (no manual step) to a folder the user chooses (e.g. iCloud Drive or an external disk), so they survive a disk failure. Restore is a user action.
+- **Missing database tests:** foreign keys stay on after `transaction()`; a failing migration rolls back.
+- **Unique names ignoring accents:** today `NOCASE` folds ASCII only, so "Alimentación" and "Alimentacion" count as different (R21). Needs an index migration.
+- **CI on GitHub Actions:** runs the repository checks (`pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`; `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`).
+
+### v1.2 — Daily use
+
+- **Filters and search in Movimientos:** by month, account, category and text.
+- **Quick entry and keyboard shortcuts.**
+- **Account statement:** one account's movements with a running balance.
+- **Packaging:** installable macOS app (.dmg, icon), unsigned (macOS warns on first open; no paid Apple Developer account).
+
+### v1.3 — MCP server
+
+Moved from v1.1: it should come after data safety and the filters the agent will also use.
+
+- Built on the same core with the official Rust SDK `rmcp`.
+- Permissions: the agent can read, create, edit and delete.
+- Deleting movements and archiving accounts or categories always require human confirmation via MCP elicitation (spec 2025-06-18; `rmcp` feature `elicitation`).
+- If the client does not declare the elicitation capability, those actions are rejected; the user performs them in the app.
+
+### v1.4 — Planning
+
+- **Recurring movements:** the app proposes them and the user creates them (never created automatically).
+- **Budgets per category.**
+- **Trends over time and a yearly summary.**
+
+### v2 — Larger model changes
+
+- **Tags:** independent of categories; a movement can have zero or more tags. Totals per tag are a separate view and do not add up to the month total.
+- **Bank CSV import:** deceptively hard (per-bank formats, deduplication, categorization).
+- **Database encryption and app lock:** SQLCipher; see the "No login in v1" key decision.
+- **End-to-end tests of the app.**
+
+### Out of scope
+
+- Multiple currencies.
+- Login (deferred, see Key decisions).
 
 ## 9. Open decisions
 
-1. **v1.1 MCP permissions:** read + create only, or more (edit/delete). To be decided when v1.1 starts.
+None at the moment.
+
+Resolved: **MCP permissions** (read, create, edit and delete, with human confirmation for destructive actions) are decided in §8, v1.3.
