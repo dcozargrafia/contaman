@@ -10,9 +10,25 @@ vi.mock("./api", async (importOriginal) => ({
   listCategories: vi.fn(),
   listMovements: vi.fn(),
   monthlySummary: vi.fn(),
+  chooseBackupFolder: vi.fn(),
+  backupStatus: vi.fn(),
 }));
 
+const WARNING =
+  "No hay carpeta para las copias de seguridad: contaman no hace copias hasta que elijas una.";
+
+const noFolder: api.BackupStatus = {
+  folder: null,
+  backups: [],
+  listError: null,
+  lastAutomatic: null,
+};
+
 beforeEach(() => {
+  vi.mocked(api.backupStatus).mockResolvedValue({
+    ...noFolder,
+    folder: "/Volumes/disco/contaman",
+  });
   vi.mocked(api.monthlySummary).mockResolvedValue({
     income: 120000,
     expenses: 4250,
@@ -57,10 +73,10 @@ it("opens on the accounts view and marks it as the current section", async () =>
   expect(await screen.findByText("Ahorro")).toBeTruthy();
 });
 
-it("navigates between the four sections from the sidebar", async () => {
+it("navigates between the five sections from the sidebar", async () => {
   render(<App />);
   const nav = screen.getByRole("navigation", { name: "Secciones" });
-  expect(nav.querySelectorAll("button")).toHaveLength(4);
+  expect(nav.querySelectorAll("button")).toHaveLength(5);
 
   fireEvent.click(screen.getByRole("button", { name: "Categorías" }));
   expect(
@@ -84,4 +100,66 @@ it("navigates between the four sections from the sidebar", async () => {
       .getAttribute("aria-current"),
   ).toBe("page");
   expect(await screen.findByText("Gastos por categoría")).toBeTruthy();
+});
+
+it("shows a fixed warning on every view while no backup folder is chosen", async () => {
+  vi.mocked(api.backupStatus).mockResolvedValue(noFolder);
+  render(<App />);
+
+  expect(await screen.findByText(WARNING)).toBeTruthy();
+  for (const name of ["Categorías", "Movimientos", "Resumen mensual"]) {
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(screen.getByText(WARNING)).toBeTruthy();
+  }
+});
+
+it("takes the user to Copias from the warning", async () => {
+  vi.mocked(api.backupStatus).mockResolvedValue(noFolder);
+  render(<App />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Ir a Copias" }));
+
+  expect(
+    screen.getByRole("heading", { name: "Copias", level: 1 }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Copias" }).getAttribute("aria-current"),
+  ).toBe("page");
+});
+
+it("shows no warning when a backup folder is chosen", async () => {
+  render(<App />);
+  await screen.findByText("Ahorro");
+
+  expect(screen.queryByText(WARNING)).toBeNull();
+});
+
+it("shows the warning even when the database failed to open", async () => {
+  vi.mocked(api.backupStatus).mockResolvedValue(noFolder);
+  vi.mocked(api.listAccounts).mockRejectedValue(
+    new api.ApiError("startup_failed", "boom"),
+  );
+  render(<App />);
+
+  expect(await screen.findByText(WARNING)).toBeTruthy();
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "La base de datos no se pudo abrir",
+  );
+});
+
+it("hides the warning as soon as a folder is chosen", async () => {
+  vi.mocked(api.backupStatus).mockResolvedValue(noFolder);
+  const chosen = { ...noFolder, folder: "/Volumes/disco/contaman" };
+  vi.mocked(api.chooseBackupFolder).mockImplementation(() => {
+    vi.mocked(api.backupStatus).mockResolvedValue(chosen);
+    return Promise.resolve(chosen);
+  });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Ir a Copias" }));
+
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Elegir carpeta" }),
+  );
+
+  await vi.waitFor(() => expect(screen.queryByText(WARNING)).toBeNull());
 });

@@ -33,7 +33,12 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   unknown: "Ha ocurrido un error inesperado",
 };
 
+/** Spanish message for a stable error code, e.g. one carried inside a backup status. */
+export function codeMessage(code: ApiErrorCode): string {
+  return MESSAGES[code];
+}
+
 /** Spanish message for any thrown value. */
 export function errorMessage(error: unknown): string {
-  return MESSAGES[error instanceof ApiError ? error.code : "unknown"];
+  return codeMessage(error instanceof ApiError ? error.code : "unknown");
 }

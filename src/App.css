@@ -214,3 +214,42 @@ td.barcell {
 .w100 {
   width: 100%;
 }
+
+/* Fixed backup warning (R25) and Copias view. */
+.warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: var(--warnbg);
+  color: var(--warn);
+  border: 1px solid var(--warn);
+  border-radius: 8px;
+}
+
+.warning p {
+  margin: 0;
+}
+
+.folder {
+  padding: 14px;
+}
+
+.folder p {
+  margin: 0;
+}
+
+.folder p + p {
+  margin-top: 6px;
+  color: var(--mute);
+}
+
+.folder code {
+  overflow-wrap: anywhere;
+}
+
+.card > .notice {
+  border-top: 1px solid var(--line);
+}
