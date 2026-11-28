@@ -61,6 +61,28 @@
       { "categoryId": 3, "name": "Salary", "kind": "income", "total": 200000 }
     ]
   },
+  "accountStatement": {
+    "accountId": 1,
+    "openingBalance": 150000,
+    "lines": [
+      {
+        "movement": {
+          "id": 12,
+          "date": "2026-03-02",
+          "amount": 5000,
+          "note": null,
+          "kind": {
+            "type": "transferencia",
+            "originAccountId": 1,
+            "destinationAccountId": 4
+          }
+        },
+        "otherAccountId": 4,
+        "effect": -5000,
+        "balance": 145000
+      }
+    ]
+  },
   "backupInfo": { "fileName": "contaman-2026-03-14.db", "date": "2026-03-14" },
   "backupStatus": {
     "folder": "/Users/me/Backups",

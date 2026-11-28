@@ -5,11 +5,11 @@ import {
   type BackupInfo,
   type BackupStatus,
 } from "../api";
+import { formatDate } from "../shared/dates";
 import { codeMessage, errorMessage } from "../shared/errors";
 import { FormError } from "../shared/FormParts";
 import type { Loaded } from "../shared/useLoad";
 import { LoadState } from "../shared/ViewParts";
-import { formatDate } from "./format";
 import RestoreBackupDialog from "./RestoreBackupDialog";
 
 function automaticText(last: AutomaticBackup): string {

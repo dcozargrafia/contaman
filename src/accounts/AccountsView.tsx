@@ -11,6 +11,7 @@ import { formatCents } from "../shared/money";
 import { useLoad } from "../shared/useLoad";
 import { ArchivedTag, LoadState, ViewHeader } from "../shared/ViewParts";
 import AccountFormDialog from "./AccountFormDialog";
+import AccountStatementView from "./AccountStatementView";
 import AdjustBalanceDialog from "./AdjustBalanceDialog";
 
 interface AccountRow extends Account {
@@ -37,6 +38,7 @@ export default function AccountsView() {
   const [showArchived, setShowArchived] = useState(false);
   const [dialog, setDialog] = useState<DialogState>();
   const [actionError, setActionError] = useState<string>();
+  const [statementOf, setStatementOf] = useState<AccountRow>();
   const load = useCallback(() => fetchRows(showArchived), [showArchived]);
   const { state, reload, retry } = useLoad(load);
 
@@ -53,6 +55,17 @@ export default function AccountsView() {
   function onSaved() {
     setDialog(undefined);
     reload();
+  }
+
+  function closeStatement() {
+    setStatementOf(undefined);
+    reload();
+  }
+
+  if (statementOf) {
+    return (
+      <AccountStatementView account={statementOf} onBack={closeStatement} />
+    );
   }
 
   const rows = state.status === "ready" ? state.data : [];
@@ -121,6 +134,14 @@ export default function AccountsView() {
                           onClick={() => setDialog({ type: "adjust", account })}
                         >
                           Ajustar saldo
+                        </button>
+                        <button
+                          type="button"
+                          className="btn sm"
+                          aria-label={`Ver extracto ${account.name}`}
+                          onClick={() => setStatementOf(account)}
+                        >
+                          Extracto
                         </button>
                         <button
                           type="button"

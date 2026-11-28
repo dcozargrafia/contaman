@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   Account,
   AccountBalance,
+  AccountStatement,
   ApiErrorCode,
   BackupInfo,
   BackupStatus,
@@ -117,6 +118,9 @@ export const adjustBalance = (
 
 export const monthlySummary = (year: number, month: number) =>
   call<MonthlySummary>("monthly_summary", { year, month });
+
+export const accountStatement = (accountId: number) =>
+  call<AccountStatement>("account_statement", { accountId });
 
 export const backupStatus = () => call<BackupStatus>("backup_status");
 

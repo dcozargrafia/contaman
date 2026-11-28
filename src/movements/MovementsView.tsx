@@ -1,15 +1,14 @@
 import { useState } from "react";
-import {
-  listAccounts,
-  listCategories,
-  listMovements,
-  type Movement,
-} from "../api";
+import { type Movement } from "../api";
+import { formatDate } from "../shared/dates";
 import { errorMessage } from "../shared/errors";
 import { formatCents } from "../shared/money";
 import { useLoad } from "../shared/useLoad";
 import { LoadState } from "../shared/ViewParts";
+import { fetchMovementData } from "./data";
 import DeleteMovementDialog from "./DeleteMovementDialog";
+import { type Filters, matchesFilters, NO_FILTERS } from "./filters";
+import MovementFilters from "./MovementFilters";
 import MovementFormDialog, {
   type EditableMovement,
 } from "./MovementFormDialog";
@@ -19,24 +18,8 @@ type DialogState =
   | { type: "edit"; movement: EditableMovement }
   | { type: "delete"; movement: Movement };
 
-// The list shows archived accounts and categories too: their history is kept (R4, R6).
-async function fetchData() {
-  const [movements, accounts, categories] = await Promise.all([
-    listMovements(),
-    listAccounts("all"),
-    listCategories("all"),
-  ]);
-  return { movements, accounts, categories };
-}
-
 function isEditable(movement: Movement): movement is EditableMovement {
   return movement.kind.type !== "ajuste";
-}
-
-/** `2026-11-27` as `27/11/2026`. */
-function formatDate(iso: string): string {
-  const [year, month, day] = iso.split("-");
-  return `${day}/${month}/${year}`;
 }
 
 /** The sign comes from the type (R17); only an ajuste carries its own. */
@@ -58,7 +41,9 @@ function amountText(movement: Movement): { text: string; tone: string } {
 /** Movimientos: every movement, newest first, with create, edit and delete. */
 export default function MovementsView() {
   const [dialog, setDialog] = useState<DialogState>();
-  const { state, reload, retry } = useLoad(fetchData);
+  // Component state on purpose: leaving the view forgets the filters.
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const { state, reload, retry } = useLoad(fetchMovementData);
 
   function done() {
     setDialog(undefined);
@@ -68,6 +53,7 @@ export default function MovementsView() {
   const data = state.status === "ready" ? state.data : undefined;
   const accounts = data?.accounts ?? [];
   const categories = data?.categories ?? [];
+  const visible = data?.movements.filter((m) => matchesFilters(m, filters));
   const accountName = (id: number) =>
     accounts.find((a) => a.id === id)?.name ?? "—";
   const categoryName = (id: number) =>
@@ -106,9 +92,20 @@ export default function MovementsView() {
         error={state.status === "error" ? errorMessage(state.error) : undefined}
         onRetry={retry}
       >
+        {data && data.movements.length > 0 && (
+          <MovementFilters
+            filters={filters}
+            onChange={setFilters}
+            movements={data.movements}
+            accounts={accounts}
+            categories={categories}
+          />
+        )}
         <div className="card">
           {data?.movements.length === 0 ? (
             <p className="empty">No hay movimientos todavía.</p>
+          ) : visible?.length === 0 ? (
+            <p className="empty">Ningún movimiento coincide con los filtros.</p>
           ) : (
             <table>
               <thead>
@@ -127,7 +124,7 @@ export default function MovementsView() {
                 </tr>
               </thead>
               <tbody>
-                {data?.movements.map((movement) => {
+                {visible?.map((movement) => {
                   const date = formatDate(movement.date);
                   const label = `${movement.note ?? movement.kind.type} ${date}`;
                   const amount = amountText(movement);

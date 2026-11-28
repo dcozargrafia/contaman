@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import contract from "./contract.json";
 import {
+  accountStatement,
   adjustBalance,
   ApiError,
   accountBalances,
@@ -27,6 +28,7 @@ import {
 import type {
   Account,
   AccountBalance,
+  AccountStatement,
   AutomaticBackup,
   BackupInfo,
   BackupStatus,
@@ -102,6 +104,20 @@ it("types match the JSON the Rust commands produce", () => {
     ],
   };
 
+  const statement: AccountStatement = {
+    accountId: 1,
+    openingBalance: 150000,
+    lines: [
+      {
+        movement: transferencia,
+        otherAccountId: 4,
+        effect: -5000,
+        balance: 145000,
+      },
+    ],
+  };
+
+  expect(statement).toEqual(contract.accountStatement);
   expect(account).toEqual(contract.account);
   expect(category).toEqual(contract.category);
   expect(gasto).toEqual(contract.movements.gasto);
@@ -185,6 +201,7 @@ it("sends each operation to its command with camelCase argument keys", async () 
   await adjustBalance(1, 9900, "2026-03-31", "recount");
   await adjustBalance(1, 9900, "2026-03-31");
   await monthlySummary(2026, 3);
+  await accountStatement(1);
 
   expect(invoke.mock.calls).toEqual([
     ["list_accounts", { listing: "all" }],
@@ -212,6 +229,7 @@ it("sends each operation to its command with camelCase argument keys", async () 
       { accountId: 1, realBalance: 9900, date: "2026-03-31", note: null },
     ],
     ["monthly_summary", { year: 2026, month: 3 }],
+    ["account_statement", { accountId: 1 }],
   ]);
 });
 

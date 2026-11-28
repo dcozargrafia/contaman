@@ -9,8 +9,8 @@ use tauri::{AppHandle, Runtime, State, ipc::Invoke};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::dto::{
-    Account, AccountBalance, BackupInfo, BackupStatus, Category, CategoryKind, Listing,
-    MonthlySummary, Movement, MovementData,
+    Account, AccountBalance, AccountStatement, BackupInfo, BackupStatus, Category, CategoryKind,
+    Listing, MonthlySummary, Movement, MovementData,
 };
 use crate::error::ApiError;
 use crate::state::AppState;
@@ -141,6 +141,14 @@ async fn adjust_balance(
     })
 }
 
+#[tauri::command]
+async fn account_statement(
+    state: State<'_, AppState>,
+    account_id: i64,
+) -> ApiResult<AccountStatement> {
+    state.with_database(|db| Ok(db.account_statement(account_id)?.into()))
+}
+
 /// Year and month arrive as plain numbers so any value outside the core's `u16`/`u8` range
 /// is reported as `invalid_month`, like an out-of-range one, instead of a Tauri argument error.
 #[tauri::command]
@@ -217,6 +225,7 @@ pub fn handler<R: tauri::Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         account_balances,
         adjust_balance,
         monthly_summary,
+        account_statement,
         backup_status,
         choose_backup_folder,
         list_backups,

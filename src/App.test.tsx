@@ -163,3 +163,21 @@ it("hides the warning as soon as a folder is chosen", async () => {
 
   await vi.waitFor(() => expect(screen.queryByText(WARNING)).toBeNull());
 });
+
+it("forgets the Movimientos filters after leaving the view", async () => {
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Movimientos" }));
+  await screen.findByText("Cena con amigos");
+
+  const type = screen.getByLabelText("Tipo");
+  fireEvent.change(type, { target: { value: "ingreso" } });
+  expect(
+    screen.getByText("Ningún movimiento coincide con los filtros."),
+  ).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Resumen mensual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Movimientos" }));
+
+  expect(await screen.findByText("Cena con amigos")).toBeTruthy();
+  expect((screen.getByLabelText("Tipo") as HTMLSelectElement).value).toBe("");
+});

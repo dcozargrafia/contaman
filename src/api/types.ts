@@ -54,6 +54,24 @@ export interface AccountBalance {
   balance: number;
 }
 
+/** One movement as seen from the statement's account (R28–R30). */
+export interface StatementLine {
+  movement: Movement;
+  /** For a transferencia, the account on the other side; `null` otherwise. */
+  otherAccountId: number | null;
+  /** Signed cents the movement adds to this account. */
+  effect: number;
+  /** The account balance right after this line. */
+  balance: number;
+}
+
+export interface AccountStatement {
+  accountId: number;
+  openingBalance: number;
+  /** Oldest first. */
+  lines: StatementLine[];
+}
+
 export interface CategoryTotal {
   categoryId: number;
   name: string;

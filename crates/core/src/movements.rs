@@ -101,7 +101,7 @@ fn invalid_column(index: usize, name: &str) -> rusqlite::Error {
     rusqlite::Error::InvalidColumnType(index, name.to_string(), rusqlite::types::Type::Text)
 }
 
-fn from_row(row: &Row<'_>) -> rusqlite::Result<Movement> {
+pub(crate) fn from_row(row: &Row<'_>) -> rusqlite::Result<Movement> {
     let kind: String = row.get(1)?;
     let account_id: i64 = row.get(4)?;
     let destination: Option<i64> = row.get(5)?;

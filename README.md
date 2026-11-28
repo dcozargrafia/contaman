@@ -4,7 +4,7 @@ contaman is a very simple personal-finance desktop app. It is a local native app
 
 ## Status
 
-Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer, accounts/categories, movements (gasto, ingreso, transferencia), account balances, balance adjustments and the monthly summary; the Tauri app exposes them as typed commands; the UI has the app shell with the Cuentas (balances, create, edit, archive, adjust) and Categorías views and the Movimientos view (list, create, edit, delete); the Resumen mensual view (month selector, income, expenses, net, ajustes and category totals). Automatic daily backups (core, 7 kept) are made at startup to a folder chosen with a native picker, and the Copias view lets you choose the folder, see the backups and restore one after confirming; a fixed warning shows in the app until a folder is chosen.
+Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer, accounts/categories, movements (gasto, ingreso, transferencia), account balances, balance adjustments and the monthly summary; the Tauri app exposes them as typed commands; the UI has the app shell with the Cuentas (balances, create, edit, archive, adjust) and Categorías views and the Movimientos view (list, create, edit, delete); the Resumen mensual view (month selector, income, expenses, net, ajustes and category totals). Automatic daily backups (core, 7 kept) are made at startup to a folder chosen with a native picker, and the Copias view lets you choose the folder, see the backups and restore one after confirming; a fixed warning shows in the app until a folder is chosen. Movimientos can be filtered by month, account, category, type and text, the `N` key opens a quick gasto form from any view, and each account has an Extracto (its movements with a running balance).
 
 ## Stack
 
@@ -15,7 +15,18 @@ Tauri 2 + React + TypeScript + SQLite. Domain rules and data access live in a Ru
 - [v1 specification](docs/spec-v1.md) — source of truth for scope, domain model, and business rules.
 - [Roadmap](docs/spec-v1.md#8-roadmap)
 
-## Install and run
+## Install
+
+The app is not signed or notarized (no paid Apple Developer account), so macOS warns the first time you open it.
+
+1. Build the installer: `pnpm tauri build` (or `pnpm tauri build --bundles dmg` for the `.dmg` only). It needs the requirements listed below.
+2. The `.dmg` is created at `target/release/bundle/dmg/contaman_<version>_<arch>.dmg` (for example `contaman_0.1.0_aarch64.dmg`).
+3. Open the `.dmg` and drag contaman to the Applications folder.
+4. Open contaman from Applications once. macOS blocks it: click Done. Then open System Settings → Privacy & Security, scroll to Security, click **Open Anyway** next to the contaman message and confirm with your password. You only need to do this once. On macOS 14 and earlier, right-click → Open also works; since macOS 15 (Sequoia) Control-click no longer overrides Gatekeeper ([Apple Support: Safely open apps on your Mac](https://support.apple.com/en-us/102445)).
+
+If the build stops with a Finder/AppleScript timeout while making the `.dmg`, run it with `CI=true` to skip the Finder window styling.
+
+## Run and develop
 
 Requirements: Rust (via rustup), Node 24, pnpm, and the [Tauri system prerequisites](https://tauri.app/start/prerequisites/).
 

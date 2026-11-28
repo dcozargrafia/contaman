@@ -187,6 +187,28 @@ fn outputs_serialize_to_the_shapes_of_the_contract() {
         ],
     };
 
+    let statement_line = dto::StatementLine {
+        movement: movement(
+            12,
+            "2026-03-02",
+            5000,
+            None,
+            dto::MovementKind::Transferencia {
+                origin_account_id: 1,
+                destination_account_id: 4,
+            },
+        ),
+        other_account_id: Some(4),
+        effect: -5000,
+        balance: 145000,
+    };
+    let statement = dto::AccountStatement {
+        account_id: 1,
+        opening_balance: 150000,
+        lines: vec![statement_line],
+    };
+
+    assert_eq!(to_json(&statement), c["accountStatement"]);
     assert_eq!(to_json(&account), c["account"]);
     assert_eq!(to_json(&category), c["category"]);
     assert_eq!(
@@ -456,6 +478,51 @@ fn adjust_balance_returns_the_movement_or_null_when_nothing_changes() {
     assert_eq!(adjusted.expect("adjusted")["amount"], -100);
     assert_eq!(unchanged, Ok(Value::Null));
     assert_eq!(balances, Ok(json!([{ "accountId": 1, "balance": 900 }])));
+}
+
+#[test]
+fn account_statement_lists_the_lines_with_effect_and_running_balance() {
+    let (_dir, state) = temp_state();
+    let (_app, window) = app_with(state);
+    for name in ["Bank", "Cash"] {
+        invoke(
+            &window,
+            "create_account",
+            json!({ "name": name, "openingBalance": 1000 }),
+        )
+        .expect("account");
+    }
+    let data = json!({
+        "date": "2026-03-02",
+        "amount": 300,
+        "note": "to cash",
+        "kind": { "type": "transferencia", "originAccountId": 1, "destinationAccountId": 2 }
+    });
+    invoke(&window, "create_movement", json!({ "data": data })).expect("transfer");
+
+    let origin = invoke(&window, "account_statement", json!({ "accountId": 1 })).expect("origin");
+    let destination =
+        invoke(&window, "account_statement", json!({ "accountId": 2 })).expect("destination");
+
+    assert_eq!(origin["accountId"], 1);
+    assert_eq!(origin["openingBalance"], 1000);
+    assert_eq!(origin["lines"][0]["otherAccountId"], 2);
+    assert_eq!(origin["lines"][0]["effect"], -300);
+    assert_eq!(origin["lines"][0]["balance"], 700);
+    assert_eq!(origin["lines"][0]["movement"]["note"], "to cash");
+    assert_eq!(destination["lines"][0]["otherAccountId"], 1);
+    assert_eq!(destination["lines"][0]["effect"], 300);
+    assert_eq!(destination["lines"][0]["balance"], 1300);
+}
+
+#[test]
+fn account_statement_of_an_unknown_account_is_not_found() {
+    let (_dir, state) = temp_state();
+    let (_app, window) = app_with(state);
+
+    let result = invoke(&window, "account_statement", json!({ "accountId": 99 }));
+
+    assert_eq!(result.expect_err("rejected")["code"], "not_found");
 }
 
 #[test]
