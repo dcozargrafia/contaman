@@ -22,13 +22,23 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   adjustment_not_allowed: "Un ajuste solo se crea indicando el saldo real",
   invalid_month: "El mes no es válido",
   amount_out_of_range: "El importe es demasiado grande",
+  invalid_backup: "El archivo no es una copia de seguridad válida de contaman",
+  backup_io:
+    "No se pudo leer ni escribir en la carpeta de copias. Comprueba que existe y que tienes acceso",
+  no_backup_folder: "Elige primero una carpeta para las copias de seguridad",
+  settings_io: "No se pudo guardar la configuración",
   startup_failed:
     "La base de datos no se pudo abrir. Cierra contaman y vuelve a abrirlo",
   internal: "Error interno. Inténtalo de nuevo",
   unknown: "Ha ocurrido un error inesperado",
 };
 
+/** Spanish message for a stable error code, e.g. one carried inside a backup status. */
+export function codeMessage(code: ApiErrorCode): string {
+  return MESSAGES[code];
+}
+
 /** Spanish message for any thrown value. */
 export function errorMessage(error: unknown): string {
-  return MESSAGES[error instanceof ApiError ? error.code : "unknown"];
+  return codeMessage(error instanceof ApiError ? error.code : "unknown");
 }

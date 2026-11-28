@@ -3,7 +3,7 @@
 
 use rusqlite::{Row, Transaction};
 
-use crate::common::{map_write_error, normalize_name, set_archived};
+use crate::common::{map_write_error, name_key, normalize_name, set_archived};
 use crate::{Database, Error, Listing};
 
 /// A stored account.
@@ -36,13 +36,14 @@ fn find(tx: &Transaction<'_>, id: i64) -> Result<Account, Error> {
 }
 
 impl Database {
-    /// Creates an active account. The name is trimmed and must be non-empty and unique (R21).
+    /// Creates an active account. The name is trimmed and must be non-empty and unique
+    /// ignoring case and accents (R21).
     pub fn create_account(&mut self, name: &str, opening_balance: i64) -> Result<Account, Error> {
         let name = normalize_name(name)?;
         self.transaction(|tx| {
             tx.execute(
-                "INSERT INTO accounts (name, opening_balance) VALUES (?1, ?2)",
-                rusqlite::params![name, opening_balance],
+                "INSERT INTO accounts (name, name_key, opening_balance) VALUES (?1, ?2, ?3)",
+                rusqlite::params![name, name_key(name), opening_balance],
             )
             .map_err(map_write_error)?;
             find(tx, tx.last_insert_rowid())
@@ -60,8 +61,8 @@ impl Database {
         self.transaction(|tx| {
             let matched = tx
                 .execute(
-                    "UPDATE accounts SET name = ?1, opening_balance = ?2 WHERE id = ?3",
-                    rusqlite::params![name, opening_balance, id],
+                    "UPDATE accounts SET name = ?1, name_key = ?2, opening_balance = ?3 WHERE id = ?4",
+                    rusqlite::params![name, name_key(name), opening_balance, id],
                 )
                 .map_err(map_write_error)?;
             if matched == 0 {
@@ -307,5 +308,91 @@ mod tests {
         assert!(matches!(db.archive_account(42), Err(Error::NotFound)));
         assert!(matches!(db.unarchive_account(42), Err(Error::NotFound)));
         assert!(db.list_accounts(Listing::All).unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_account_name_differing_only_in_accents_or_case_is_a_duplicate() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("Alimentación", 0).unwrap();
+
+        for variant in [
+            "Alimentacion",
+            "alimentacion",
+            "ALIMENTACIÓN",
+            " alimentación ",
+        ] {
+            assert!(
+                matches!(db.create_account(variant, 0), Err(Error::DuplicateName)),
+                "{variant}"
+            );
+        }
+        assert_eq!(names(&db, Listing::All), vec!["Alimentación"]);
+    }
+
+    #[test]
+    fn an_archived_account_still_blocks_its_accent_variant() {
+        let (_dir, mut db) = open_temp();
+        let id = db.create_account("Café", 0).unwrap().id;
+        db.archive_account(id).unwrap();
+
+        assert!(matches!(
+            db.create_account("Cafe", 0),
+            Err(Error::DuplicateName)
+        ));
+    }
+
+    #[test]
+    fn renaming_into_an_accent_variant_of_another_account_is_rejected() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("Café", 0).unwrap();
+        let id = db.create_account("Cash", 5).unwrap().id;
+        let before = db.list_accounts(Listing::All).unwrap();
+
+        let result = db.edit_account(id, "CAFE", 999);
+
+        assert!(matches!(result, Err(Error::DuplicateName)));
+        assert_eq!(db.list_accounts(Listing::All).unwrap(), before);
+    }
+
+    #[test]
+    fn an_account_can_be_renamed_changing_only_its_accents_and_keeps_the_typed_name() {
+        let (_dir, mut db) = open_temp();
+        let id = db.create_account("Cafe", 0).unwrap().id;
+
+        let edited = db.edit_account(id, "Café", 0).unwrap();
+
+        assert_eq!(edited.name, "Café");
+        assert_eq!(names(&db, Listing::All), vec!["Café"]);
+        assert!(matches!(
+            db.create_account("cafe", 0),
+            Err(Error::DuplicateName)
+        ));
+    }
+
+    #[test]
+    fn an_account_name_with_enie_is_distinct_from_the_one_with_n() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("Año", 0).unwrap();
+
+        db.create_account("Ano", 0).unwrap();
+
+        for variant in ["año", "AÑO"] {
+            assert!(matches!(
+                db.create_account(variant, 0),
+                Err(Error::DuplicateName)
+            ));
+        }
+        assert_eq!(names(&db, Listing::All).len(), 2);
+    }
+
+    #[test]
+    fn an_account_name_with_a_diaeresis_collides_with_the_plain_one() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("Pingüino", 0).unwrap();
+
+        assert!(matches!(
+            db.create_account("Pinguino", 0),
+            Err(Error::DuplicateName)
+        ));
     }
 }

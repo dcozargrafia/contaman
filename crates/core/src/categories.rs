@@ -2,7 +2,7 @@
 
 use rusqlite::{Row, Transaction};
 
-use crate::common::{map_write_error, normalize_name, set_archived};
+use crate::common::{map_write_error, name_key, normalize_name, set_archived};
 use crate::{Database, Error, Listing};
 
 /// Whether a category classifies expenses or income (R5).
@@ -63,13 +63,13 @@ fn find(tx: &Transaction<'_>, id: i64) -> Result<Category, Error> {
 
 impl Database {
     /// Creates an active category. The name is trimmed and must be non-empty and unique
-    /// across both kinds (R21).
+    /// across both kinds, ignoring case and accents (R21).
     pub fn create_category(&mut self, name: &str, kind: CategoryKind) -> Result<Category, Error> {
         let name = normalize_name(name)?;
         self.transaction(|tx| {
             tx.execute(
-                "INSERT INTO categories (name, kind) VALUES (?1, ?2)",
-                rusqlite::params![name, kind.as_sql()],
+                "INSERT INTO categories (name, name_key, kind) VALUES (?1, ?2, ?3)",
+                rusqlite::params![name, name_key(name), kind.as_sql()],
             )
             .map_err(map_write_error)?;
             find(tx, tx.last_insert_rowid())
@@ -84,8 +84,8 @@ impl Database {
         self.transaction(|tx| {
             let matched = tx
                 .execute(
-                    "UPDATE categories SET name = ?1 WHERE id = ?2",
-                    rusqlite::params![name, id],
+                    "UPDATE categories SET name = ?1, name_key = ?2 WHERE id = ?3",
+                    rusqlite::params![name, name_key(name), id],
                 )
                 .map_err(map_write_error)?;
             if matched == 0 {
@@ -358,5 +358,100 @@ mod tests {
         assert!(matches!(db.archive_category(42), Err(Error::NotFound)));
         assert!(matches!(db.unarchive_category(42), Err(Error::NotFound)));
         assert!(db.list_categories(Listing::All, None).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_category_name_differing_only_in_accents_or_case_is_a_duplicate_across_kinds() {
+        let (_dir, mut db) = open_temp();
+        db.create_category("Alimentación", CategoryKind::Expense)
+            .unwrap();
+
+        for variant in ["Alimentacion", "alimentacion", "ALIMENTACIÓN"] {
+            for kind in [CategoryKind::Expense, CategoryKind::Income] {
+                assert!(
+                    matches!(db.create_category(variant, kind), Err(Error::DuplicateName)),
+                    "{variant}"
+                );
+            }
+        }
+        assert_eq!(names(&db, Listing::All, None), vec!["Alimentación"]);
+    }
+
+    #[test]
+    fn an_archived_category_still_blocks_its_accent_variant() {
+        let (_dir, mut db) = open_temp();
+        let id = db
+            .create_category("Café", CategoryKind::Expense)
+            .unwrap()
+            .id;
+        db.archive_category(id).unwrap();
+
+        assert!(matches!(
+            db.create_category("Cafe", CategoryKind::Expense),
+            Err(Error::DuplicateName)
+        ));
+    }
+
+    #[test]
+    fn renaming_into_an_accent_variant_of_another_category_is_rejected() {
+        let (_dir, mut db) = open_temp();
+        db.create_category("Café", CategoryKind::Expense).unwrap();
+        let id = db
+            .create_category("Salary", CategoryKind::Income)
+            .unwrap()
+            .id;
+
+        let result = db.edit_category(id, "CAFE");
+
+        assert!(matches!(result, Err(Error::DuplicateName)));
+        assert_eq!(
+            names(&db, Listing::All, Some(CategoryKind::Income)),
+            vec!["Salary"]
+        );
+    }
+
+    #[test]
+    fn a_category_can_be_renamed_changing_only_its_accents_and_keeps_the_typed_name() {
+        let (_dir, mut db) = open_temp();
+        let id = db
+            .create_category("Cafe", CategoryKind::Expense)
+            .unwrap()
+            .id;
+
+        let edited = db.edit_category(id, "Café").unwrap();
+
+        assert_eq!(edited.name, "Café");
+        assert!(matches!(
+            db.create_category("cafe", CategoryKind::Expense),
+            Err(Error::DuplicateName)
+        ));
+    }
+
+    #[test]
+    fn a_category_name_with_enie_is_distinct_from_the_one_with_n() {
+        let (_dir, mut db) = open_temp();
+        db.create_category("Año", CategoryKind::Expense).unwrap();
+
+        db.create_category("Ano", CategoryKind::Expense).unwrap();
+
+        for variant in ["año", "AÑO"] {
+            assert!(matches!(
+                db.create_category(variant, CategoryKind::Expense),
+                Err(Error::DuplicateName)
+            ));
+        }
+        assert_eq!(names(&db, Listing::All, None).len(), 2);
+    }
+
+    #[test]
+    fn a_category_name_with_a_diaeresis_collides_with_the_plain_one() {
+        let (_dir, mut db) = open_temp();
+        db.create_category("Pingüino", CategoryKind::Expense)
+            .unwrap();
+
+        assert!(matches!(
+            db.create_category("Pinguino", CategoryKind::Income),
+            Err(Error::DuplicateName)
+        ));
     }
 }

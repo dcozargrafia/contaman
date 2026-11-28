@@ -6,13 +6,21 @@ use std::time::Duration;
 
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 
+use crate::common::backfill_name_keys;
+
 /// How long a connection waits for another process holding the write lock (the v1.1 MCP
 /// server will share the file) before failing with "database is locked".
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Ordered schema migrations. `PRAGMA user_version` stores how many have been applied, so
-/// migration N+1 is appended here and never edits an earlier entry.
-const MIGRATIONS: &[&str] = &[
+/// One schema migration: plain SQL, or code for a step SQL cannot express (v3 computes
+/// a Unicode-aware key in Rust).
+enum Migration {
+    Sql(&'static str),
+    Code(fn(&Transaction<'_>) -> Result<(), Error>),
+}
+
+/// The v1 schema, kept apart so tests can build a v1 file.
+const V1_SQL: &str =
     // v1: initial schema (spec §3).
     //
     // - Amounts are INTEGER cents (R2); `typeof(...) = 'integer'` stops SQLite's type
@@ -69,17 +77,55 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX movements_date ON movements (date);
     CREATE INDEX movements_account ON movements (account_id);
     CREATE INDEX movements_destination ON movements (destination_account_id);
-    ",
+    ";
+
+/// Ordered schema migrations. `PRAGMA user_version` stores how many have been applied, so
+/// migration N+1 is appended here and never edits an earlier entry.
+const MIGRATIONS: &[Migration] = &[
+    Migration::Sql(V1_SQL),
     // v2: unique names (R21). NOCASE makes "Bank" and "bank" collide (ASCII letters only);
     // archived rows are indexed too, so unarchiving never creates a duplicate. The
     // operations store the trimmed name, so surrounding spaces never reach the index.
     // Fails on a file that already holds duplicates; none exist before the account and
     // category operations (v1 had no way to create them).
-    "
+    Migration::Sql(
+        "
     CREATE UNIQUE INDEX accounts_name ON accounts (name COLLATE NOCASE);
     CREATE UNIQUE INDEX categories_name ON categories (name COLLATE NOCASE);
     ",
+    ),
+    // v3: unique names ignoring accents too (R21). NOCASE only folds ASCII, so the unique
+    // index moves to a stored `name_key` (see `name_key`) that the operations compute in
+    // Rust. A custom SQLite collation was rejected: every connection would have to
+    // register it, and the plain `sqlite3` CLI or a backup check could not open the file.
+    // Existing duplicates never block startup: the later row is renamed (see
+    // `backfill_name_keys`).
+    Migration::Code(add_name_keys),
 ];
+
+/// Migration v3: adds `name_key`, fills it, resolves duplicates and swaps the indexes.
+fn add_name_keys(tx: &Transaction<'_>) -> Result<(), Error> {
+    for table in ["accounts", "categories"] {
+        // The default only lets the column be added to a table with rows; every row is
+        // given its real key right below.
+        tx.execute_batch(&format!(
+            "ALTER TABLE {table} ADD COLUMN name_key TEXT NOT NULL DEFAULT ''"
+        ))?;
+        backfill_name_keys(tx, table)?;
+    }
+    tx.execute_batch(
+        "
+        DROP INDEX accounts_name;
+        DROP INDEX categories_name;
+        CREATE UNIQUE INDEX accounts_name_key ON accounts (name_key);
+        CREATE UNIQUE INDEX categories_name_key ON categories (name_key);
+        ",
+    )?;
+    Ok(())
+}
+
+/// The schema version this build writes and understands.
+pub(crate) const SCHEMA_VERSION: usize = MIGRATIONS.len();
 
 /// Error returned by the database layer.
 #[derive(Debug)]
@@ -90,7 +136,7 @@ pub enum Error {
     UnsupportedSchemaVersion { found: usize, supported: usize },
     /// An account or category name is empty once surrounding whitespace is trimmed.
     EmptyName,
-    /// Another account (or category) already has this name, ignoring case (R21).
+    /// Another account (or category) already has this name, ignoring case and accents (R21).
     DuplicateName,
     /// No account, category or movement has the given id.
     NotFound,
@@ -113,6 +159,10 @@ pub enum Error {
     InvalidMonth,
     /// A computed amount does not fit in an `i64` number of cents.
     AmountOutOfRange,
+    /// The file or name chosen for a restore is not an intact contaman backup.
+    InvalidBackup,
+    /// The backup folder could not be read or written.
+    BackupIo(std::io::Error),
 }
 
 impl fmt::Display for Error {
@@ -139,6 +189,8 @@ impl fmt::Display for Error {
             }
             Error::InvalidMonth => write!(f, "the month must be 1-12 of a year from 0 to 9999"),
             Error::AmountOutOfRange => write!(f, "the amount is too large"),
+            Error::InvalidBackup => write!(f, "the file is not a valid contaman backup"),
+            Error::BackupIo(err) => write!(f, "backup folder error: {err}"),
         }
     }
 }
@@ -147,6 +199,7 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Error::Sqlite(err) => Some(err),
+            Error::BackupIo(err) => Some(err),
             Error::UnsupportedSchemaVersion { .. }
             | Error::EmptyName
             | Error::DuplicateName
@@ -159,8 +212,15 @@ impl std::error::Error for Error {
             | Error::AdjustmentNotEditable
             | Error::AdjustmentNotAllowed
             | Error::InvalidMonth
-            | Error::AmountOutOfRange => None,
+            | Error::AmountOutOfRange
+            | Error::InvalidBackup => None,
         }
+    }
+}
+
+impl From<std::io::Error> for Error {
+    fn from(err: std::io::Error) -> Self {
+        Error::BackupIo(err)
     }
 }
 
@@ -172,7 +232,7 @@ impl From<rusqlite::Error> for Error {
 
 /// An open contaman database with its schema up to date.
 pub struct Database {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl Database {
@@ -217,7 +277,7 @@ impl Database {
 }
 
 /// Applies the migrations newer than the file's `user_version`, atomically.
-fn migrate(conn: &mut Connection) -> Result<(), Error> {
+pub(crate) fn migrate(conn: &mut Connection) -> Result<(), Error> {
     // IMMEDIATE and reading the version inside the transaction: if two processes open a
     // fresh file together, the second waits, then sees the first one's work and skips it.
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -229,7 +289,10 @@ fn migrate(conn: &mut Connection) -> Result<(), Error> {
         });
     }
     for migration in &MIGRATIONS[current..] {
-        tx.execute_batch(migration)?;
+        match migration {
+            Migration::Sql(sql) => tx.execute_batch(sql)?,
+            Migration::Code(run) => run(&tx)?,
+        }
     }
     // Writes the new version, which is the count of migrations.
     tx.pragma_update(None, "user_version", MIGRATIONS.len())?;
@@ -265,8 +328,10 @@ mod tests {
     fn seed(db: &Database) {
         db.connection()
             .execute_batch(
-                "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 0), ('Cash', 0);
-                 INSERT INTO categories (name, kind) VALUES ('Food', 'expense'), ('Salary', 'income');",
+                "INSERT INTO accounts (name, name_key, opening_balance)
+                     VALUES ('Bank', 'bank', 0), ('Cash', 'cash', 0);
+                 INSERT INTO categories (name, name_key, kind)
+                     VALUES ('Food', 'food', 'expense'), ('Salary', 'salary', 'income');",
             )
             .unwrap();
     }
@@ -313,11 +378,11 @@ mod tests {
     }
 
     #[test]
-    fn opening_a_v1_file_upgrades_it_to_v2_keeping_its_data() {
+    fn opening_a_v1_file_upgrades_it_to_the_current_version_keeping_its_data() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("contaman.db");
         let conn = Connection::open(&path).unwrap();
-        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute_batch(V1_SQL).unwrap();
         conn.execute(
             "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100)",
             [],
@@ -328,7 +393,7 @@ mod tests {
 
         let db = Database::open(&path).unwrap();
 
-        assert_eq!(pragma_i64(&db, "user_version"), 2);
+        assert_eq!(pragma_i64(&db, "user_version"), 3);
         assert_eq!(count(&db, "accounts"), 1);
     }
 
@@ -337,7 +402,7 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("contaman.db");
         let conn = Connection::open(&path).unwrap();
-        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute_batch(V1_SQL).unwrap();
         conn.execute(
             "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100)",
             [],
@@ -535,7 +600,7 @@ mod tests {
 
         let result: Result<(), Error> = db.transaction(|tx| {
             tx.execute(
-                "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 0)",
+                "INSERT INTO accounts (name, name_key, opening_balance) VALUES ('Bank', 'bank', 0)",
                 [],
             )?;
             Ok(())
@@ -551,7 +616,7 @@ mod tests {
 
         let result: Result<(), Error> = db.transaction(|tx| {
             tx.execute(
-                "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 0)",
+                "INSERT INTO accounts (name, name_key, opening_balance) VALUES ('Bank', 'bank', 0)",
                 [],
             )?;
             // Violates the movements CHECKs, after a successful insert in the same transaction.
@@ -565,5 +630,290 @@ mod tests {
 
         assert!(matches!(result, Err(Error::Sqlite(_))));
         assert_eq!(count(&db, "accounts"), 0);
+    }
+
+    #[test]
+    fn foreign_keys_are_still_enforced_after_a_committed_and_a_rolled_back_transaction() {
+        let (_dir, mut db) = open_temp();
+        let orphan_movement = "INSERT INTO movements (type, date, amount, account_id)
+                               VALUES ('ingreso', '2026-01-31', 1, 999)";
+
+        db.transaction(|_tx| Ok::<(), Error>(())).unwrap();
+        let _: Result<(), Error> = db.transaction(|_tx| Err(Error::EmptyName));
+
+        assert_eq!(pragma_i64(&db, "foreign_keys"), 1);
+        assert!(db.connection().execute(orphan_movement, []).is_err());
+        assert_eq!(count(&db, "movements"), 0);
+    }
+
+    #[test]
+    fn a_failing_migration_rolls_back_and_leaves_the_v1_file_untouched() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(V1_SQL).unwrap();
+        // Distinct accounts, but duplicate categories: the migration creates the accounts
+        // index first and then fails on the categories one.
+        conn.execute_batch(
+            "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100), ('Cash', 0);
+             INSERT INTO categories (name, kind) VALUES ('Food', 'expense'), ('food', 'expense');",
+        )
+        .unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        drop(conn);
+
+        let result = Database::open(&path);
+
+        assert!(matches!(result, Err(Error::Sqlite(_))));
+        let conn = Connection::open(&path).unwrap();
+        let version: i64 = conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 1);
+        let indexes: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type = 'index' AND name IN ('accounts_name', 'categories_name', 'accounts_name_key', 'categories_name_key')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(indexes, 0);
+        let rows: (i64, i64) = conn
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM accounts), (SELECT COUNT(*) FROM categories)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(rows, (2, 2));
+    }
+
+    /// A v2 file (v1 schema plus the NOCASE indexes) holding the given account and category
+    /// names, with one movement per account.
+    fn v2_file(path: &Path, accounts: &[&str], categories: &[&str]) {
+        let conn = Connection::open(path).unwrap();
+        conn.execute_batch(V1_SQL).unwrap();
+        for name in accounts {
+            conn.execute(
+                "INSERT INTO accounts (name, opening_balance) VALUES (?1, 100)",
+                [name],
+            )
+            .unwrap();
+        }
+        for name in categories {
+            conn.execute(
+                "INSERT INTO categories (name, kind) VALUES (?1, 'expense')",
+                [name],
+            )
+            .unwrap();
+        }
+        conn.execute_batch(
+            "INSERT INTO movements (type, date, amount, account_id, category_id)
+             SELECT 'gasto', '2026-01-31', 5, 1, 1 WHERE EXISTS (SELECT 1 FROM categories);",
+        )
+        .unwrap();
+        // v2 differs from v1 only by its two indexes, so apply them by hand.
+        if let Migration::Sql(sql) = &MIGRATIONS[1] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 2).unwrap();
+    }
+
+    #[test]
+    fn migrating_a_v2_file_renames_the_later_accent_duplicate_and_keeps_all_data() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        v2_file(
+            &path,
+            &["Café", "Cafe", "CAFÉ", "Cafe (2)", "Bank"],
+            &["Comida", "Comída"],
+        );
+
+        let mut db = Database::open(&path).unwrap();
+
+        // Ids 1..5 in order: ids 2 and 3 collide with id 1; "Cafe (2)" (id 4) is a keeper, so
+        // the renamed rows skip to "(3)" and "(4)".
+        let by_id: Vec<String> = {
+            let mut stmt = db
+                .connection()
+                .prepare("SELECT name FROM accounts ORDER BY id")
+                .unwrap();
+            stmt.query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        assert_eq!(by_id, ["Café", "Cafe (3)", "CAFÉ (4)", "Cafe (2)", "Bank"]);
+        let categories: Vec<String> = db
+            .list_categories(crate::Listing::All, None)
+            .unwrap()
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        assert_eq!(categories, ["Comida", "Comída (2)"]);
+        assert_eq!(pragma_i64(&db, "user_version"), 3);
+        assert_eq!(count(&db, "movements"), 1);
+        assert!(matches!(
+            db.create_account("cafe", 0),
+            Err(Error::DuplicateName)
+        ));
+        assert!(matches!(
+            db.create_category("COMIDA (2)", crate::CategoryKind::Expense),
+            Err(Error::DuplicateName)
+        ));
+    }
+
+    #[test]
+    fn migrating_a_v2_file_without_duplicates_changes_no_name() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        v2_file(&path, &["Café", "Bank"], &["Comida"]);
+
+        let db = Database::open(&path).unwrap();
+
+        let accounts: Vec<String> = db
+            .list_accounts(crate::Listing::All)
+            .unwrap()
+            .into_iter()
+            .map(|a| a.name)
+            .collect();
+        assert_eq!(accounts, ["Bank", "Café"]);
+    }
+
+    fn account_names_by_id(db: &Database) -> Vec<String> {
+        let mut stmt = db
+            .connection()
+            .prepare("SELECT name FROM accounts ORDER BY id")
+            .unwrap();
+        stmt.query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn migrating_many_accent_variants_renames_each_later_one_to_the_first_free_number() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        // Ids 1..7. Ids 1, 6 and 7 keep their names (distinct keys); ids 2..5 collide with id 1.
+        v2_file(
+            &path,
+            &[
+                "Café", "Cafe", "CAFÉ", "Cafè", "Câfe", "Cafe (2)", "Cafe (3)",
+            ],
+            &["Comida"],
+        );
+
+        let db = Database::open(&path).unwrap();
+
+        // Duplicates are handled in id order; "(2)" and "(3)" are taken by keepers, and
+        // each rename takes a number the earlier renames did not.
+        assert_eq!(
+            account_names_by_id(&db),
+            [
+                "Café",
+                "Cafe (4)",
+                "CAFÉ (5)",
+                "Cafè (6)",
+                "Câfe (7)",
+                "Cafe (2)",
+                "Cafe (3)",
+            ]
+        );
+        let keys: Vec<String> = {
+            let mut stmt = db
+                .connection()
+                .prepare("SELECT name_key FROM accounts ORDER BY id")
+                .unwrap();
+            stmt.query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let unique: std::collections::HashSet<_> = keys.iter().collect();
+        assert_eq!(unique.len(), keys.len());
+        let ids: Vec<i64> = {
+            let mut stmt = db
+                .connection()
+                .prepare("SELECT id FROM accounts ORDER BY id")
+                .unwrap();
+            stmt.query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(pragma_i64(&db, "user_version"), 3);
+    }
+
+    #[test]
+    fn a_migration_failing_at_the_second_table_leaves_the_v2_file_untouched() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        v2_file(&path, &["Café", "Bank"], &["Comida"]);
+        // A stray `name_key` column makes the ADD COLUMN on categories fail, after the
+        // accounts table was already migrated inside the same transaction.
+        Connection::open(&path)
+            .unwrap()
+            .execute_batch("ALTER TABLE categories ADD COLUMN name_key TEXT")
+            .unwrap();
+
+        let result = Database::open(&path);
+
+        assert!(matches!(result, Err(Error::Sqlite(_))));
+        let conn = Connection::open(&path).unwrap();
+        let version: i64 = conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 2);
+        let account_key_columns: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('accounts') WHERE name = 'name_key'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(account_key_columns, 0);
+        let mut stmt = conn
+            .prepare("SELECT name FROM accounts ORDER BY id")
+            .unwrap();
+        let names: Vec<String> = stmt
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(names, ["Café", "Bank"]);
+        let category: String = conn
+            .query_row("SELECT name FROM categories", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(category, "Comida");
+    }
+
+    #[test]
+    fn a_decomposed_enye_collides_with_the_precomposed_one_and_not_with_plain_n() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("A\u{f1}o", 0).unwrap();
+        db.create_account("Ano", 0).unwrap();
+
+        // "An" + combining tilde + "o" is the same name as "Año", and not "Ano".
+        assert!(matches!(
+            db.create_account("An\u{303}o", 0),
+            Err(Error::DuplicateName)
+        ));
+        assert_eq!(count(&db, "accounts"), 2);
+    }
+
+    #[test]
+    fn an_uppercase_decomposed_enye_collides_with_the_uppercase_precomposed_one() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("A\u{d1}O", 0).unwrap();
+        db.create_account("ANO", 0).unwrap();
+
+        assert!(matches!(
+            db.create_account("AN\u{303}O", 0),
+            Err(Error::DuplicateName)
+        ));
+        assert_eq!(count(&db, "accounts"), 2);
     }
 }

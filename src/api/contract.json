@@ -61,6 +61,29 @@
       { "categoryId": 3, "name": "Salary", "kind": "income", "total": 200000 }
     ]
   },
+  "backupInfo": { "fileName": "contaman-2026-03-14.db", "date": "2026-03-14" },
+  "backupStatus": {
+    "folder": "/Users/me/Backups",
+    "backups": [
+      { "fileName": "contaman-2026-03-14.db", "date": "2026-03-14" },
+      { "fileName": "contaman-2026-03-13.db", "date": "2026-03-13" }
+    ],
+    "listError": null,
+    "lastAutomatic": {
+      "type": "created",
+      "backup": { "fileName": "contaman-2026-03-14.db", "date": "2026-03-14" }
+    }
+  },
+  "automaticBackup": {
+    "alreadyMade": { "type": "alreadyMade" },
+    "failed": {
+      "type": "failed",
+      "error": {
+        "code": "backup_io",
+        "message": "the backup folder could not be read or written"
+      }
+    }
+  },
   "error": {
     "code": "duplicate_name",
     "message": "that name is already in use"

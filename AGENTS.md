@@ -19,7 +19,7 @@ Do not invent requirements; if the spec is silent or wrong, ask and update the s
 
 ## Current state
 
-Core has the database layer only (`Database`: open, WAL, foreign keys, `user_version` migrations, transactions; schema in `crates/core/src/database.rs`). Accounts and categories operations exist as `Database` methods (`accounts.rs`, `categories.rs`; create, edit, archive, unarchive, list; unique names, R21, via migration 2; category kind is not editable). Movements exist as `Database` methods (`movements.rs`; create, edit, delete, list; dates validated by hand as real `YYYY-MM-DD`; edit may change the type among gasto/ingreso/transferencia; an unchanged archived reference stays valid on edit; `list_movements` includes `ajuste`, which can be deleted but never created or edited there). Balances and adjustments exist as `Database` methods (`balances.rs`; `account_balance`, `account_balances` including archived accounts, and `adjust_balance`, which returns `Ok(None)` when the real balance already matches). The monthly summary exists as `Database::monthly_summary(year, month)` (`summary.rs`; income, expenses, net, a separate signed ajustes line that net excludes, and a per-category breakdown including archived categories; transfers excluded; invalid month is `Error::InvalidMonth`). The Tauri app exposes every operation the UI needs as a thin typed command (`src-tauri/src/commands.rs`; no business rules); the UI has the app shell (T8: sidebar, Cuentas and Categorías views), the Movimientos view (T9) and the Resumen mensual view (T10).
+Core has the database layer only (`Database`: open, WAL, foreign keys, `user_version` migrations, transactions; schema in `crates/core/src/database.rs`). Accounts and categories operations exist as `Database` methods (`accounts.rs`, `categories.rs`; create, edit, archive, unarchive, list; unique names ignoring case and accents, except ñ, which is a distinct letter (R21), via a stored normalized key `name_key` under a UNIQUE index (migration 3, which renames existing duplicates with a " (2)" suffix); category names are unique across both kinds; category kind is not editable). Movements exist as `Database` methods (`movements.rs`; create, edit, delete, list; dates validated by hand as real `YYYY-MM-DD`; edit may change the type among gasto/ingreso/transferencia; an unchanged archived reference stays valid on edit; `list_movements` includes `ajuste`, which can be deleted but never created or edited there). Balances and adjustments exist as `Database` methods (`balances.rs`; `account_balance`, `account_balances` including archived accounts, and `adjust_balance`, which returns `Ok(None)` when the real balance already matches). The monthly summary exists as `Database::monthly_summary(year, month)` (`summary.rs`; income, expenses, net, a separate signed ajustes line that net excludes, and a per-category breakdown including archived categories; transfers excluded; invalid month is `Error::InvalidMonth`). Backups exist in core (`backups.rs`; R22–R27: `create_backup`, `daily_backup` (one per date, keeps the 7 newest), `restore_backup` (saves the current database first, migrates an older backup), free `list_backups`; online backup API, contaman's files recognised by the name `contaman-YYYY-MM-DD[-N].db`; commands in the app layer, see "App layer (T3)"). The Tauri app exposes every operation the UI needs as a thin typed command (`src-tauri/src/commands.rs`; no business rules); the UI has the app shell (T8: sidebar, Cuentas and Categorías views), the Movimientos view (T9) the Resumen mensual view (T10) and the Copias view with the fixed backup warning (T4 of v1.1).
 Decided: the core layer is a Rust crate using `rusqlite` (spec §6, §7); the React UI calls it through typed Tauri commands.
 
 App layer (T7):
@@ -29,6 +29,12 @@ App layer (T7):
 - JSON shapes live in `src-tauri/src/dto.rs` (core has no serde). The TypeScript side is hand-written in `src/api/types.ts`; `src/api/contract.json` is the shared fixture: a Rust test checks the serialized DTOs against it and a vitest test checks the TS types against it. Change a shape in all three.
 - The UI MUST call the core only through `src/api/index.ts` (one wrapper per command; camelCase argument keys, Tauri converts them to snake_case). Amounts are `number` cents (safe below 2^53).
 - Security: `src-tauri/tauri.conf.json` sets a strict CSP (`connect-src ipc: http://ipc.localhost`; no inline scripts or styles in production) and a looser `devCsp` for the Vite dev server. The capability `default` grants no plugin permissions: app commands registered with `invoke_handler` are not gated while the app defines no ACL manifest. IPC under the strict production CSP was verified at runtime with the debug build (create account, create category, adjust balance, data persisted across restart).
+
+App layer, backups (T3):
+
+- The backup folder is NOT in the database (restoring must not change it): it is `backupFolder` in `settings.json` in the Tauri app config directory (`app.path().app_config_dir()`), e.g. `{ "backupFolder": "/Volumes/disk/contaman" }` (`src-tauri/src/settings.rs`). Missing file = not chosen; a corrupt file is logged to stderr and treated as not set; writes go through `settings.json.tmp` + rename.
+- Startup (`AppState::open(data_dir, config_dir, today)`): after the database opens, if a folder is set, `daily_backup(folder, today)` with today's LOCAL date (`commands::local_today`, `chrono` with only the `clock` feature; `time` was rejected because its local offset is refused in multi-threaded programs). A failure never blocks the app: it is logged and kept as `lastAutomatic: { type: "failed", error }` in `BackupStatus`.
+- Commands: `backup_status` (folder or null, backups newest first, `listError` if the folder cannot be read, `lastAutomatic`; works without the database), `choose_backup_folder` (native picker via `tauri-plugin-dialog` called from Rust in `pick_folder`, so the UI needs no plugin permission and the capability stays empty; returns `null` if cancelled; makes today's backup at once, and only if that works stores the folder, otherwise the previous setting stays), `list_backups`, `restore_backup(fileName)` (returns the copy saved before the restore). New error codes: `no_backup_folder`, `settings_io` (plus `invalid_backup`, `backup_io` from the core). The picker is the only untested part (it needs a window).
 
 UI layer (T8):
 
@@ -48,6 +54,15 @@ UI layer (T10):
 - Category bars use discrete width classes (`w5`…`w100`, steps of 5 in `src/App.css`, relative to the largest total of the section), never inline `style` (strict CSP).
 - Verified at runtime: the Resumen view was run in the Tauri window with the debug build.
 
+UI layer (T4 v1.1):
+
+- `src/backups`: `BackupsView` (Copias: chosen folder or "No hay carpeta elegida.", "Elegir carpeta"/"Cambiar carpeta" through `chooseBackupFolder`, the last automatic backup in Spanish for created / alreadyMade / failed, `listError` shown with Reintentar without hiding the folder, the backups newest first as `dd/mm/yyyy` + file name, "Restaurar" per row), `RestoreBackupDialog` (R26: says the current data is replaced and a copy is saved first; a failure keeps the dialog open with its message; success reports the saved copy) and `BackupWarning`.
+- `App` owns the `backupStatus` load (`useLoad`) because the shell warning and the Copias view share it; the view gets it as props and calls `onChanged` (in-place reload) after choosing a folder or restoring. A cancelled picker (`null`) changes nothing.
+- The fixed warning (R25) is a banner at the top of `main` on every view while the loaded status has `folder === null`, with "Ir a Copias"; it is not shown while the status loads. `backup_status` works after `startup_failed`, so the warning shows then too.
+- After a restore no remount is needed: only the current view is mounted, so every other view fetches fresh data when opened.
+- `codeMessage` in `src/shared/errors.ts` maps a bare code (used for `lastAutomatic.error` and `listError`, which are `{ code, message }` values, not thrown errors).
+- Verified at runtime: the Copias view (folder picker, restore, warning) was run in the Tauri window with the debug build.
+
 Structure:
 
 - `Cargo.toml` — workspace with members `crates/core` and `src-tauri`.
@@ -62,6 +77,8 @@ Use pnpm.
 - `pnpm install`, `pnpm tauri dev` (run the app), `pnpm tauri build --debug --no-bundle` (compile check)
 - `pnpm typecheck`, `pnpm lint`, `pnpm format:check` (`pnpm format` to fix), `pnpm test`
 - `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`
+
+CI (`.github/workflows/ci.yml`, GitHub Actions) runs all of these checks on every pull request and push to `main`: a `frontend` job (pnpm) and a `rust` job (Linux, Tauri system libraries, an empty `dist` folder because `frontendDist` must exist to compile `src-tauri`). Keep it in sync when the check commands change.
 
 Rust needs `. "$HOME/.cargo/env"` if cargo is not on PATH. typescript is pinned to 6.x because typescript-eslint does not support 7 yet.
 

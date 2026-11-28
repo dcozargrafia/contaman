@@ -6,6 +6,8 @@ import {
   accountBalances,
   archiveAccount,
   archiveCategory,
+  backupStatus,
+  chooseBackupFolder,
   createAccount,
   createCategory,
   createMovement,
@@ -14,15 +16,20 @@ import {
   editCategory,
   editMovement,
   listAccounts,
+  listBackups,
   listCategories,
   listMovements,
   monthlySummary,
+  restoreBackup,
   unarchiveAccount,
   unarchiveCategory,
 } from "./index";
 import type {
   Account,
   AccountBalance,
+  AutomaticBackup,
+  BackupInfo,
+  BackupStatus,
   Category,
   Movement,
   MonthlySummary,
@@ -103,6 +110,52 @@ it("types match the JSON the Rust commands produce", () => {
   expect(ajuste).toEqual(contract.movements.ajuste);
   expect(balance).toEqual(contract.accountBalance);
   expect(summary).toEqual(contract.summary);
+});
+
+it("backup types match the JSON the Rust commands produce", () => {
+  const info: BackupInfo = {
+    fileName: "contaman-2026-03-14.db",
+    date: "2026-03-14",
+  };
+  const status: BackupStatus = {
+    folder: "/Users/me/Backups",
+    backups: [info, { fileName: "contaman-2026-03-13.db", date: "2026-03-13" }],
+    listError: null,
+    lastAutomatic: { type: "created", backup: info },
+  };
+  const alreadyMade: AutomaticBackup = { type: "alreadyMade" };
+  const failed: AutomaticBackup = {
+    type: "failed",
+    error: {
+      code: "backup_io",
+      message: "the backup folder could not be read or written",
+    },
+  };
+
+  expect(info).toEqual(contract.backupInfo);
+  expect(status).toEqual(contract.backupStatus);
+  expect(alreadyMade).toEqual(contract.automaticBackup.alreadyMade);
+  expect(failed).toEqual(contract.automaticBackup.failed);
+});
+
+it("sends the backup operations to their commands with camelCase keys", async () => {
+  await backupStatus();
+  await chooseBackupFolder();
+  await listBackups();
+  await restoreBackup("contaman-2026-03-14.db");
+
+  expect(invoke.mock.calls).toEqual([
+    ["backup_status", {}],
+    ["choose_backup_folder", {}],
+    ["list_backups", {}],
+    ["restore_backup", { fileName: "contaman-2026-03-14.db" }],
+  ]);
+});
+
+it("resolves to null when the user cancels the folder picker", async () => {
+  invoke.mockResolvedValue(null);
+
+  await expect(chooseBackupFolder()).resolves.toBeNull();
 });
 
 it("sends each operation to its command with camelCase argument keys", async () => {

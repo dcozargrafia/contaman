@@ -61,7 +61,16 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R3.** Multiple accounts are allowed; each has an opening balance.
 - **R4.** Accounts are never hard-deleted; they are archived. Archived accounts are hidden when creating new movements; their history is kept. Archived accounts can be unarchived (see R20).
 - **R20.** Archived accounts and categories can be unarchived (restored).
-- **R21.** Account names are unique, and category names are unique. Archived accounts and categories count, so unarchiving never creates a duplicate.
+- **R21.** Account names are unique, and category names are unique (across both kinds), ignoring letter case and accents (tildes and diaeresis; "ñ" is a different letter from "n", so "Año" and "Ano" can coexist): "Alimentación", "alimentacion" and "ALIMENTACIÓN" are the same name. The name is stored as typed. Archived accounts and categories count, so unarchiving never creates a duplicate.
+
+**Backups**
+
+- **R22.** Backups are automatic. When the app starts, it makes a backup if a backup folder is chosen and no backup was made yet on the current calendar day (local date). There is at most one automatic backup per day, and no manual step is needed.
+- **R23.** The user chooses the backup folder (for example iCloud Drive or an external disk). The chosen folder is stored outside the database, so restoring a backup never changes it.
+- **R24.** contaman keeps the 7 most recent backups it made in the backup folder and deletes older ones. It never deletes any other file in that folder.
+- **R25.** While no backup folder is chosen, the app shows a fixed warning until one is chosen, and no backup is made.
+- **R26.** Restore is a user action: the user chooses a backup and confirms. Before replacing the current database, the app saves a backup of it.
+- **R27.** A backup is a consistent copy of the database made while the app is open (SQLite online backup), never a raw copy of the database file.
 
 **Categories**
 
@@ -96,6 +105,7 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **Categories management:** create, edit, archive, and unarchive categories.
 - **Movements list:** list of movements with create, edit, and delete.
 - **Monthly summary:** summary for a selected month as described in R13–R15.
+- **Copias (backups) view:** choose the backup folder, see the available backups, and restore one after confirming (R23, R26). While no folder is chosen, the fixed warning of R25 is visible in the app.
 
 No further UI details are specified in v1.
 
@@ -120,7 +130,7 @@ No further UI details are specified in v1.
 
 - **Automatic backups:** the app makes them by itself (no manual step) to a folder the user chooses (e.g. iCloud Drive or an external disk), so they survive a disk failure. Restore is a user action.
 - **Missing database tests:** foreign keys stay on after `transaction()`; a failing migration rolls back.
-- **Unique names ignoring accents:** today `NOCASE` folds ASCII only, so "Alimentación" and "Alimentacion" count as different (R21). Needs an index migration.
+- **Unique names ignoring accents:** `NOCASE` folded ASCII only, so "Alimentación" and "Alimentacion" counted as different (R21). Done with an index migration over a stored normalized key; existing duplicates are renamed with a " (2)" suffix.
 - **CI on GitHub Actions:** runs the repository checks (`pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`; `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`).
 
 ### v1.2 — Daily use

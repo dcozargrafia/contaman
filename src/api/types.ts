@@ -69,6 +69,30 @@ export interface MonthlySummary {
   categories: CategoryTotal[];
 }
 
+export interface BackupInfo {
+  /** Name inside the backup folder; pass it to `restoreBackup`. */
+  fileName: string;
+  /** Local date (`YYYY-MM-DD`) the backup was made for. */
+  date: string;
+}
+
+/** What the backup made at startup (or right after choosing a folder) came to. */
+export type AutomaticBackup =
+  | { type: "created"; backup: BackupInfo }
+  /** Today's backup already existed, so none was made. */
+  | { type: "alreadyMade" }
+  | { type: "failed"; error: { code: ApiErrorCode; message: string } };
+
+export interface BackupStatus {
+  /** `null` until the user chooses a folder. */
+  folder: string | null;
+  /** Newest first; empty when the folder cannot be read (see `listError`). */
+  backups: BackupInfo[];
+  listError: { code: ApiErrorCode; message: string } | null;
+  /** `null` when no automatic backup was attempted in this run. */
+  lastAutomatic: AutomaticBackup | null;
+}
+
 /** Stable machine codes of a failed command; the UI maps them to messages. */
 export type ApiErrorCode =
   | "database"
@@ -85,6 +109,10 @@ export type ApiErrorCode =
   | "adjustment_not_allowed"
   | "invalid_month"
   | "amount_out_of_range"
+  | "invalid_backup"
+  | "backup_io"
+  | "no_backup_folder"
+  | "settings_io"
   | "startup_failed"
   | "internal"
   // Not sent by Rust: the failure did not come from a contaman command.

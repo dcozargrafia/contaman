@@ -1,6 +1,9 @@
 //! Helpers shared by the account and category operations.
 
+use std::collections::HashSet;
+
 use rusqlite::{Transaction, ffi};
+use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 use crate::Error;
 
@@ -14,7 +17,7 @@ pub enum Listing {
 }
 
 /// Trims surrounding whitespace and rejects a name left empty. The trimmed text is what is
-/// stored, so the unique index only has to deal with letter case.
+/// stored; `name_key` takes care of letter case and accents.
 pub(crate) fn normalize_name(name: &str) -> Result<&str, Error> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
@@ -22,6 +25,76 @@ pub(crate) fn normalize_name(name: &str) -> Result<&str, Error> {
     } else {
         Ok(trimmed)
     }
+}
+
+/// The comparison key of a name: Unicode NFD, accents removed, lowercased. Two names are the
+/// same (R21) when their keys are equal, so "Alimentación", "alimentacion" and
+/// "ALIMENTACIÓN" collide. It is stored in `name_key`, under a unique index, because
+/// SQLite can only fold ASCII on its own.
+///
+/// "ñ" is the exception: in Spanish it is a letter of its own ("año" is not "ano"), so the
+/// tilde that follows an "n" is kept. Decomposing first and keeping that one mark is
+/// clearer than special-casing the precomposed characters, and it also covers a name
+/// typed already decomposed.
+pub(crate) fn name_key(name: &str) -> String {
+    let mut key = String::new();
+    let mut after_n = false;
+    for c in name.nfd() {
+        let keeps_tilde = c == COMBINING_TILDE && after_n;
+        if is_combining_mark(c) && !keeps_tilde {
+            continue;
+        }
+        key.extend(c.to_lowercase());
+        // A kept tilde is not a base letter, so a second tilde would be dropped.
+        after_n = matches!(c, 'n' | 'N');
+    }
+    key
+}
+
+const COMBINING_TILDE: char = '\u{0303}';
+
+/// Fills `name_key` of every row in `table` (a literal chosen by the caller) during the v3
+/// migration. A later row (higher id) whose key is already taken is renamed by appending
+/// " (2)", " (3)"... until its key is free, so an existing file never fails to open.
+pub(crate) fn backfill_name_keys(tx: &Transaction<'_>, table: &'static str) -> Result<(), Error> {
+    let rows = tx
+        .prepare(&format!("SELECT id, name FROM {table} ORDER BY id"))?
+        .query_map([], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    // First pass: the first row of each key keeps its name, so a duplicate is never
+    // renamed onto a key some other row already has.
+    let mut used = HashSet::new();
+    let mut duplicates = Vec::new();
+    for (id, name) in rows {
+        let key = name_key(&name);
+        if used.insert(key.clone()) {
+            tx.execute(
+                &format!("UPDATE {table} SET name_key = ?1 WHERE id = ?2"),
+                rusqlite::params![key, id],
+            )?;
+        } else {
+            duplicates.push((id, name));
+        }
+    }
+    for (id, name) in duplicates {
+        let (new_name, key) = (2..)
+            .map(|n| format!("{name} ({n})"))
+            .map(|candidate| {
+                let key = name_key(&candidate);
+                (candidate, key)
+            })
+            .find(|(_, key)| !used.contains(key))
+            .expect("an unbounded range always yields a free name");
+        used.insert(key.clone());
+        tx.execute(
+            &format!("UPDATE {table} SET name = ?1, name_key = ?2 WHERE id = ?3"),
+            rusqlite::params![new_name, key, id],
+        )?;
+    }
+    Ok(())
 }
 
 /// Turns a violation of a unique name index (R21) into the domain error; any other

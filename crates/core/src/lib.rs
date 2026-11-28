@@ -1,6 +1,7 @@
 //! Domain rules and data access for contaman, independent of Tauri and React.
 
 mod accounts;
+mod backups;
 mod balances;
 mod categories;
 mod common;
@@ -9,6 +10,7 @@ mod movements;
 mod summary;
 
 pub use accounts::Account;
+pub use backups::{BackupInfo, list_backups};
 pub use balances::AccountBalance;
 pub use categories::{Category, CategoryKind};
 pub use common::Listing;

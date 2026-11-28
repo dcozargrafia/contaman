@@ -15,6 +15,7 @@ use tauri::{
 };
 
 use crate::error::ApiError;
+use crate::settings::{SETTINGS_FILE, Settings};
 use crate::state::AppState;
 
 const CONTRACT: &str = include_str!("../../src/api/contract.json");
@@ -53,9 +54,24 @@ fn invoke(window: &WebviewWindow<MockRuntime>, cmd: &str, body: Value) -> Result
         .map(|body| body.deserialize::<Value>().expect("response is JSON"))
 }
 
+const TODAY: &str = "2026-03-14";
+
 fn temp_state() -> (tempfile::TempDir, AppState) {
     let dir = tempfile::tempdir().expect("temp dir");
-    let state = AppState::open(&dir.path().join("data"));
+    let state = AppState::open(&dir.path().join("data"), &dir.path().join("config"), TODAY);
+    (dir, state)
+}
+
+/// A state whose settings file already names a backup folder, as after an earlier run.
+fn state_with_folder(folder: &Path) -> (tempfile::TempDir, AppState) {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let config = dir.path().join("config");
+    Settings {
+        backup_folder: Some(folder.to_path_buf()),
+    }
+    .save(&config.join(SETTINGS_FILE))
+    .expect("settings saved");
+    let state = AppState::open(&dir.path().join("data"), &config, TODAY);
     (dir, state)
 }
 
@@ -81,11 +97,22 @@ fn every_core_error_has_its_own_stable_code() {
         (CoreError::AdjustmentNotAllowed, "adjustment_not_allowed"),
         (CoreError::InvalidMonth, "invalid_month"),
         (CoreError::AmountOutOfRange, "amount_out_of_range"),
+        (CoreError::InvalidBackup, "invalid_backup"),
+        (
+            CoreError::BackupIo(std::io::Error::other("secret path")),
+            "backup_io",
+        ),
     ];
     for (error, code) in cases {
         let message = error.to_string();
         let sent = to_json(&ApiError::from(error));
-        assert_eq!(sent, json!({ "code": code, "message": message }));
+        assert_eq!(sent["code"], code);
+        // Codes that hide a detail (paths, SQL) send a fixed message instead.
+        if code != "backup_io" {
+            assert_eq!(sent["message"], message);
+        } else {
+            assert!(!sent["message"].as_str().unwrap().contains("secret path"));
+        }
     }
 }
 
@@ -219,6 +246,36 @@ fn outputs_serialize_to_the_shapes_of_the_contract() {
         c["accountBalance"]
     );
     assert_eq!(to_json(&summary), c["summary"]);
+}
+
+#[test]
+fn backup_outputs_serialize_to_the_shapes_of_the_contract() {
+    use crate::dto;
+    let c = contract();
+    let info = |day: u8| dto::BackupInfo {
+        file_name: format!("contaman-2026-03-{day}.db"),
+        date: format!("2026-03-{day}"),
+    };
+
+    let status = dto::BackupStatus {
+        folder: Some("/Users/me/Backups".into()),
+        backups: vec![info(14), info(13)],
+        list_error: None,
+        last_automatic: Some(dto::AutomaticBackup::Created { backup: info(14) }),
+    };
+
+    assert_eq!(to_json(&status), c["backupStatus"]);
+    assert_eq!(to_json(&info(14)), c["backupInfo"]);
+    assert_eq!(
+        to_json(&dto::AutomaticBackup::AlreadyMade),
+        c["automaticBackup"]["alreadyMade"]
+    );
+    assert_eq!(
+        to_json(&dto::AutomaticBackup::Failed {
+            error: ApiError::from(CoreError::BackupIo(std::io::Error::other("x")))
+        }),
+        c["automaticBackup"]["failed"]
+    );
 }
 
 #[test]
@@ -450,7 +507,7 @@ fn startup_creates_the_data_directory_and_the_database_file() {
     let dir = tempfile::tempdir().expect("temp dir");
     let data_dir = dir.path().join("nested").join("data");
 
-    let _state = AppState::open(&data_dir);
+    let _state = AppState::open(&data_dir, &dir.path().join("config"), TODAY);
 
     assert!(data_dir.join("contaman.db").is_file());
 }
@@ -461,7 +518,7 @@ fn a_startup_failure_is_reported_by_every_command_instead_of_panicking() {
     let blocker = dir.path().join("not-a-directory");
     std::fs::write(&blocker, "x").expect("file");
 
-    let state = AppState::open(&blocker);
+    let state = AppState::open(&blocker, &dir.path().join("config"), TODAY);
     let (_app, window) = app_with(state);
     let result = invoke(&window, "list_movements", json!({}));
 
@@ -477,4 +534,204 @@ fn a_startup_failure_is_reported_by_every_command_instead_of_panicking() {
 
 fn path_text(path: &Path) -> &str {
     path.to_str().expect("utf-8 path")
+}
+
+fn folder_text(folder: &tempfile::TempDir) -> String {
+    path_text(folder.path()).to_string()
+}
+
+#[test]
+fn without_a_folder_the_status_has_no_folder_and_makes_no_backup() {
+    let (_dir, state) = temp_state();
+    let (_app, window) = app_with(state);
+
+    let status = invoke(&window, "backup_status", json!({}));
+
+    assert_eq!(
+        status,
+        Ok(json!({ "folder": null, "backups": [], "listError": null, "lastAutomatic": null }))
+    );
+}
+
+#[test]
+fn listing_backups_without_a_folder_fails_with_no_backup_folder() {
+    let (_dir, state) = temp_state();
+    let (_app, window) = app_with(state);
+
+    let result = invoke(&window, "list_backups", json!({}));
+
+    assert_eq!(result.expect_err("fails")["code"], "no_backup_folder");
+}
+
+#[test]
+fn startup_with_a_folder_makes_todays_backup_and_reports_it() {
+    let folder = tempfile::tempdir().expect("backup folder");
+    let (_dir, state) = state_with_folder(folder.path());
+    let (_app, window) = app_with(state);
+
+    let status = invoke(&window, "backup_status", json!({})).expect("status");
+
+    let backup = json!({ "fileName": "contaman-2026-03-14.db", "date": "2026-03-14" });
+    assert_eq!(status["folder"], folder_text(&folder));
+    assert_eq!(status["backups"], json!([backup]));
+    assert_eq!(
+        status["lastAutomatic"],
+        json!({ "type": "created", "backup": backup })
+    );
+    assert_eq!(
+        invoke(&window, "list_backups", json!({})),
+        Ok(json!([backup]))
+    );
+}
+
+#[test]
+fn a_second_startup_on_the_same_day_reports_the_backup_as_already_made() {
+    let folder = tempfile::tempdir().expect("backup folder");
+    let (dir, _first) = state_with_folder(folder.path());
+    let second = AppState::open(&dir.path().join("data"), &dir.path().join("config"), TODAY);
+    let (_app, window) = app_with(second);
+
+    let status = invoke(&window, "backup_status", json!({})).expect("status");
+
+    assert_eq!(status["lastAutomatic"], json!({ "type": "alreadyMade" }));
+    assert_eq!(status["backups"].as_array().map(Vec::len), Some(1));
+}
+
+#[test]
+fn a_failed_startup_backup_does_not_block_the_app_and_is_recorded() {
+    let folder = tempfile::tempdir().expect("backup folder");
+    let missing = folder.path().join("unplugged");
+    let (_dir, state) = state_with_folder(&missing);
+    let (_app, window) = app_with(state);
+
+    let status = invoke(&window, "backup_status", json!({})).expect("status");
+    let accounts = invoke(&window, "list_accounts", json!({ "listing": "all" }));
+
+    assert_eq!(status["lastAutomatic"]["type"], "failed");
+    assert_eq!(status["lastAutomatic"]["error"]["code"], "backup_io");
+    assert_eq!(status["listError"]["code"], "backup_io");
+    assert_eq!(status["backups"], json!([]));
+    assert_eq!(accounts, Ok(json!([])));
+}
+
+#[test]
+fn restoring_a_backup_by_name_brings_back_its_data_and_returns_the_saved_copy() {
+    let folder = tempfile::tempdir().expect("backup folder");
+    let (_dir, state) = state_with_folder(folder.path());
+    let (_app, window) = app_with(state);
+    // The startup backup of the empty database is the one to restore.
+    invoke(
+        &window,
+        "create_account",
+        json!({ "name": "Checking", "openingBalance": 1 }),
+    )
+    .expect("account");
+
+    let saved = invoke(
+        &window,
+        "restore_backup",
+        json!({ "fileName": "contaman-2026-03-14.db" }),
+    )
+    .expect("restore");
+    let accounts = invoke(&window, "list_accounts", json!({ "listing": "all" }));
+
+    // The copy is dated with the real local day, which a test cannot fix.
+    let listed = invoke(&window, "list_backups", json!({})).expect("list");
+    let names: Vec<_> = listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| &b["fileName"])
+        .collect();
+    assert_eq!(names.len(), 2);
+    assert!(names.contains(&&saved["fileName"]));
+    assert_eq!(accounts, Ok(json!([])));
+}
+
+#[test]
+fn restore_errors_reach_the_ui_as_stable_codes() {
+    let folder = tempfile::tempdir().expect("backup folder");
+    let (_dir, state) = state_with_folder(folder.path());
+    let (_app, window) = app_with(state);
+
+    for (name, code) in [
+        ("../contaman-2026-03-14.db", "invalid_backup"),
+        ("notes.txt", "invalid_backup"),
+        ("contaman-2026-01-01.db", "not_found"),
+    ] {
+        let result = invoke(&window, "restore_backup", json!({ "fileName": name }));
+
+        assert_eq!(result.expect_err("rejected")["code"], code, "{name}");
+    }
+}
+
+#[test]
+fn restoring_without_a_folder_fails_with_no_backup_folder() {
+    let (_dir, state) = temp_state();
+    let (_app, window) = app_with(state);
+
+    let result = invoke(
+        &window,
+        "restore_backup",
+        json!({ "fileName": "contaman-2026-03-14.db" }),
+    );
+
+    assert_eq!(result.expect_err("fails")["code"], "no_backup_folder");
+}
+
+#[test]
+fn choosing_a_folder_stores_it_outside_the_database_and_backs_up_at_once() {
+    let folder = tempfile::tempdir().expect("backup folder");
+    let (dir, state) = temp_state();
+
+    let status = state
+        .set_backup_folder(folder.path().to_path_buf(), TODAY)
+        .expect("folder accepted");
+
+    assert_eq!(status.folder, Some(folder_text(&folder)));
+    assert_eq!(status.backups.len(), 1);
+    assert_eq!(
+        Settings::load(&dir.path().join("config").join(SETTINGS_FILE)).backup_folder,
+        Some(folder.path().to_path_buf())
+    );
+    // A new run finds the folder again.
+    let again = AppState::open(&dir.path().join("data"), &dir.path().join("config"), TODAY);
+    assert_eq!(
+        again.backup_status().expect("status").folder,
+        Some(folder_text(&folder))
+    );
+}
+
+#[test]
+fn an_unusable_folder_is_rejected_and_the_previous_setting_stays() {
+    let good = tempfile::tempdir().expect("backup folder");
+    let (_dir, state) = state_with_folder(good.path());
+    let missing = good.path().join("unplugged");
+
+    let error = state
+        .set_backup_folder(missing, TODAY)
+        .expect_err("rejected");
+
+    assert_eq!(to_json(&error)["code"], "backup_io");
+    assert_eq!(
+        state.backup_status().expect("status").folder,
+        Some(folder_text(&good))
+    );
+}
+
+#[test]
+fn restoring_an_older_backup_keeps_the_chosen_folder() {
+    let folder = tempfile::tempdir().expect("backup folder");
+    let (dir, state) = state_with_folder(folder.path());
+    let (_app, window) = app_with(state);
+
+    invoke(
+        &window,
+        "restore_backup",
+        json!({ "fileName": "contaman-2026-03-14.db" }),
+    )
+    .expect("restore");
+
+    let settings = Settings::load(&dir.path().join("config").join(SETTINGS_FILE));
+    assert_eq!(settings.backup_folder, Some(folder.path().to_path_buf()));
 }
