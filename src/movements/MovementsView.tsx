@@ -1,14 +1,10 @@
 import { useState } from "react";
-import {
-  listAccounts,
-  listCategories,
-  listMovements,
-  type Movement,
-} from "../api";
+import { type Movement } from "../api";
 import { errorMessage } from "../shared/errors";
 import { formatCents } from "../shared/money";
 import { useLoad } from "../shared/useLoad";
 import { LoadState } from "../shared/ViewParts";
+import { fetchMovementData } from "./data";
 import DeleteMovementDialog from "./DeleteMovementDialog";
 import { type Filters, matchesFilters, NO_FILTERS } from "./filters";
 import MovementFilters from "./MovementFilters";
@@ -20,16 +16,6 @@ type DialogState =
   | { type: "create" }
   | { type: "edit"; movement: EditableMovement }
   | { type: "delete"; movement: Movement };
-
-// The list shows archived accounts and categories too: their history is kept (R4, R6).
-async function fetchData() {
-  const [movements, accounts, categories] = await Promise.all([
-    listMovements(),
-    listAccounts("all"),
-    listCategories("all"),
-  ]);
-  return { movements, accounts, categories };
-}
 
 function isEditable(movement: Movement): movement is EditableMovement {
   return movement.kind.type !== "ajuste";
@@ -62,7 +48,7 @@ export default function MovementsView() {
   const [dialog, setDialog] = useState<DialogState>();
   // Component state on purpose: leaving the view forgets the filters.
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const { state, reload, retry } = useLoad(fetchData);
+  const { state, reload, retry } = useLoad(fetchMovementData);
 
   function done() {
     setDialog(undefined);

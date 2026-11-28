@@ -98,10 +98,13 @@ export default function MovementFormDialog({
   movement,
   accounts,
   categories,
+  quickEntry,
   onClose,
   onSaved,
 }: {
   movement?: EditableMovement;
+  /** Opened by the `N` shortcut: preselects the last account used, or none (R37). */
+  quickEntry?: { lastAccountId: number | undefined };
   accounts: Account[];
   categories: Category[];
   onClose: () => void;
@@ -131,8 +134,9 @@ export default function MovementFormDialog({
   }
 
   const initialType = movement?.kind.type ?? "gasto";
-  const initialAccount =
-    original.account || String(activeAccounts[0]?.id ?? "");
+  const initialAccount = quickEntry
+    ? String(quickEntry.lastAccountId ?? "")
+    : original.account || String(activeAccounts[0]?.id ?? "");
   const [type, setType] = useState<MovementType>(initialType);
   const [date, setDate] = useState(movement?.date ?? todayIso());
   const [amount, setAmount] = useState(
@@ -204,7 +208,19 @@ export default function MovementFormDialog({
       title={movement ? "Editar movimiento" : "Nuevo movimiento"}
       onClose={onClose}
     >
-      <form onSubmit={(e) => void onSubmit(e)}>
+      <form
+        onSubmit={(e) => void onSubmit(e)}
+        onKeyDown={(event) => {
+          // A select ignores Enter natively; the form should still save (R35).
+          if (
+            event.key === "Enter" &&
+            event.target instanceof HTMLSelectElement
+          ) {
+            event.preventDefault();
+            event.currentTarget.requestSubmit();
+          }
+        }}
+      >
         <fieldset className="seg">
           <legend className="sr">Tipo de movimiento</legend>
           {TYPES.map((t) => (
