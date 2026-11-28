@@ -18,10 +18,10 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - [x] T1 — S1 — writer (docs) — commit: 0a75ef5
 - [x] T2 — S2 — writer — commit: 711317c
 - [x] T3 — S3 — writer — commit: 6d7d674
-- [x] T4 — S4 — writer — commit: c304890 (runtime check pending a GUI run)
-- [x] T5 — S5 — writer — commit: b93cdba (runtime check pending a GUI run)
+- [x] T4 — S4 — writer — commit: c304890
+- [x] T5 — S5 — writer — commit: b93cdba
 - [x] T6 — S6 — parent (image generation) + user choice — commit: b953f7e
-- [ ] T7 — S7 — writer (Risk: item 5, build and bundle configuration) — commit: b953f7e, 566df83 (runtime check pending Dani's install)
+- [x] T7 — S7 — writer (Risk: item 5, build and bundle configuration) — commit: b953f7e, 566df83
 
 ## Log
 
@@ -42,3 +42,5 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - **L15** (user, after installing the v1.2 dmg): "funciona todo bastante bien, pero me acabo de dar cuentra que en los formularios de introducir gastos o ingresos no hay campo para el concepto" — reproduced: the field exists but is labelled "Nota (opcional)" at the bottom of the form, while the list column says "Concepto", the filter "Buscar en el concepto" and the statement "Nota". Fix: one name, "Concepto", everywhere, and the field placed right after the amount.
 - **L16** (user): "y otra cosa, estaría bien que la aplicación se abriese directamente con un poco más de ancho, porque siempre me toca agrandar el ancho" — window is 800×600 in tauri.conf.json.
 - **L17** L15/L16 fix: 'Concepto (opcional)' after the amount in the movement form (quick entry too), statement column 'Concepto'; window 1100×720, min 900×600, centred. RED 9 failing, GREEN 179. Parent re-ran `pnpm test`. Commit 25124f4.
+- **L18** (user, after reinstalling the dmg with the Concepto fix and the wider window): "todo está bien" — v1.2 proven at runtime from the installed dmg (quick entry, filters, statement, icon, first open, Concepto field, window size); all tasks closed.
+- **L19** (user): "todo está bien, ahora me gustaría que borrásemos la base de datos para empezar a usarla"; choice "Base y carpeta de copias (Recomendado)" — parent deleted contaman.db, -shm, -wal and settings.json from ~/Library/Application Support/com.contaman.app (app not running); test backup files in the chosen test folder left untouched.

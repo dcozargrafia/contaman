@@ -67,17 +67,17 @@ UI layer (T4 v1.1):
 UI layer, filters (T3 of v1.2):
 
 - `MovementsView` filters the already loaded movements in the UI (`src/movements/filters.ts`, filter bar `MovementFilters.tsx`) by month, account, category, type and note text, combined with AND; a transfer matches an account filter by origin or destination; text ignores case and accents but not ñ via `normalizeText` (`src/shared/text.ts`, same rule as R21); filters live in component state, so leaving the view resets them; an empty result shows a message with "Limpiar filtros".
-- Not verified at runtime yet (needs a GUI run).
+- Verified at runtime: run from the installed release `.dmg`.
 
 UI layer, quick entry (T4 of v1.2):
 
 - `N` anywhere opens the gasto form (R35–R37): `App` owns a global keydown listener (ignored with Cmd/Ctrl/Alt, in input/textarea/select/contenteditable, or while any `[role=dialog]` or the loading quick entry exists) and renders `QuickEntryDialog` (`src/movements`), which loads data via `fetchMovementData` (`data.ts`) and opens `MovementFormDialog` with `quickEntry`; `lastAccountUsed` (`lastAccount.ts`) picks the account of the highest-id gasto, ingreso or transfer origin, ignoring ajustes, or none if absent or archived. After saving, `App` remounts the current view through a `key` (Movimientos filters reset). Enter in a select submits. Hint "N: nuevo gasto" in the sidebar foot.
-- Not verified at runtime yet (needs a GUI run).
+- Verified at runtime: run from the installed release `.dmg`.
 
 UI layer, account statement (T5 of v1.2):
 
 - `src/accounts/AccountStatementView.tsx` (Extracto) opens from the "Extracto" button of every Cuentas row (active or archived) via `statementOf` state in `AccountsView`, no sidebar entry; opening balance and lines oldest first (date dd/mm/yyyy, type, other account, category, note, signed amount, balance after), names from `listAccounts("all")`/`listCategories("all")`; loading, error-with-retry, empty message, "Volver a Cuentas" reloads the list; styles in `src/accounts/statement.css`.
-- Not verified at runtime yet (needs a GUI run).
+- Verified at runtime: run from the installed release `.dmg`.
 
 Structure:
 
