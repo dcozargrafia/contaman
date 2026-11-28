@@ -20,7 +20,7 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - [x] T3 — S3 — writer (Risk: items 2, 5, dialog plugin dependency and capability) — commit: cc00e5b
 - [ ] T4 — S4 — writer — commit: 47c6be5 (runtime check pending a GUI run)
 - [x] T5 — S5 — writer — commit: 176b8e9
-- [ ] T6 — S6 — writer (Risk: item 1, index migration on existing data) — commit: c47ceac (independent verifier pending)
+- [x] T6 — S6 — writer (Risk: item 1, index migration on existing data) — commit: c47ceac, 0350872
 - [ ] T7 — S7 — writer (Risk: item 5, CI) — commit: 2caa775 (unverified until it runs on GitHub)
 
 ## Log
@@ -42,3 +42,4 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - **L15** (user, on ñ in name_key): "La ñ es distinta (Recomendado)" — ignore tildes and diaeresis, keep ñ distinct; T6 writer continued.
 - **L16** T4: Copias view (folder, choose/change, last automatic result, list newest first, restore with confirmation), banner on every view while no folder ("No hay carpeta para las copias de seguridad: contaman no hace copias hasta que elijas una."), status loaded once in App. Parent re-ran `pnpm test` (126 passed). Not run in the GUI yet. formatDate duplicated in src/backups/format.ts and MovementsView (follow-up). Commit 47c6be5.
 - **L17** T6 ñ fix: name_key keeps U+0303 after n/N; tests Año/Ano coexist, año/AÑO collide, Pingüino/Pinguino collide; R21 updated. Parent re-ran `cargo test -p contaman-core` (119 passed). Commit 0350872.
+- **L18** T6 independent verifier: PASS on name_key (ñ precomposed and decomposed), migration 3 (37-row collision probe: unique keys, ids and movements kept, FK check empty; mid-migration failure rolls back to v2), write paths, backups; 119 tests and clippy clean. Advisories: marks-only names get an empty key (second one gives a misleading DuplicateName); migration does not trim hand-edited names. Follow-up (after the GUI run, to avoid editing core during the build): add the verifier's three regression tests. T6 closed.
