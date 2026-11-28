@@ -780,4 +780,140 @@ mod tests {
             .collect();
         assert_eq!(accounts, ["Bank", "Café"]);
     }
+
+    fn account_names_by_id(db: &Database) -> Vec<String> {
+        let mut stmt = db
+            .connection()
+            .prepare("SELECT name FROM accounts ORDER BY id")
+            .unwrap();
+        stmt.query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn migrating_many_accent_variants_renames_each_later_one_to_the_first_free_number() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        // Ids 1..7. Ids 1, 6 and 7 keep their names (distinct keys); ids 2..5 collide with id 1.
+        v2_file(
+            &path,
+            &[
+                "Café", "Cafe", "CAFÉ", "Cafè", "Câfe", "Cafe (2)", "Cafe (3)",
+            ],
+            &["Comida"],
+        );
+
+        let db = Database::open(&path).unwrap();
+
+        // Duplicates are handled in id order; "(2)" and "(3)" are taken by keepers, and
+        // each rename takes a number the earlier renames did not.
+        assert_eq!(
+            account_names_by_id(&db),
+            [
+                "Café",
+                "Cafe (4)",
+                "CAFÉ (5)",
+                "Cafè (6)",
+                "Câfe (7)",
+                "Cafe (2)",
+                "Cafe (3)",
+            ]
+        );
+        let keys: Vec<String> = {
+            let mut stmt = db
+                .connection()
+                .prepare("SELECT name_key FROM accounts ORDER BY id")
+                .unwrap();
+            stmt.query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let unique: std::collections::HashSet<_> = keys.iter().collect();
+        assert_eq!(unique.len(), keys.len());
+        let ids: Vec<i64> = {
+            let mut stmt = db
+                .connection()
+                .prepare("SELECT id FROM accounts ORDER BY id")
+                .unwrap();
+            stmt.query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(pragma_i64(&db, "user_version"), 3);
+    }
+
+    #[test]
+    fn a_migration_failing_at_the_second_table_leaves_the_v2_file_untouched() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        v2_file(&path, &["Café", "Bank"], &["Comida"]);
+        // A stray `name_key` column makes the ADD COLUMN on categories fail, after the
+        // accounts table was already migrated inside the same transaction.
+        Connection::open(&path)
+            .unwrap()
+            .execute_batch("ALTER TABLE categories ADD COLUMN name_key TEXT")
+            .unwrap();
+
+        let result = Database::open(&path);
+
+        assert!(matches!(result, Err(Error::Sqlite(_))));
+        let conn = Connection::open(&path).unwrap();
+        let version: i64 = conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 2);
+        let account_key_columns: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('accounts') WHERE name = 'name_key'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(account_key_columns, 0);
+        let mut stmt = conn
+            .prepare("SELECT name FROM accounts ORDER BY id")
+            .unwrap();
+        let names: Vec<String> = stmt
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(names, ["Café", "Bank"]);
+        let category: String = conn
+            .query_row("SELECT name FROM categories", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(category, "Comida");
+    }
+
+    #[test]
+    fn a_decomposed_enye_collides_with_the_precomposed_one_and_not_with_plain_n() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("A\u{f1}o", 0).unwrap();
+        db.create_account("Ano", 0).unwrap();
+
+        // "An" + combining tilde + "o" is the same name as "Año", and not "Ano".
+        assert!(matches!(
+            db.create_account("An\u{303}o", 0),
+            Err(Error::DuplicateName)
+        ));
+        assert_eq!(count(&db, "accounts"), 2);
+    }
+
+    #[test]
+    fn an_uppercase_decomposed_enye_collides_with_the_uppercase_precomposed_one() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("A\u{d1}O", 0).unwrap();
+        db.create_account("ANO", 0).unwrap();
+
+        assert!(matches!(
+            db.create_account("AN\u{303}O", 0),
+            Err(Error::DuplicateName)
+        ));
+        assert_eq!(count(&db, "accounts"), 2);
+    }
 }
