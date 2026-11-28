@@ -124,7 +124,7 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **Categories management:** create, edit, archive, and unarchive categories.
 - **Movements list:** list of movements with create, edit, and delete. Since v1.2 it also has the filters of R32–R34 (month, account, category, type and text, combinable, reset when leaving the view) and the `N` quick entry of R35–R37.
 - **Monthly summary:** summary for a selected month as described in R13–R15.
-- **Account statement (v1.2):** opened from the accounts view for one account, active or archived. It shows the account's name and the lines of R28–R31: date, type, the other account for a transfer, note, the amount with its sign and the balance after the line, starting from the opening balance. The user can go back to the accounts view.
+- **Account statement (v1.2):** opened from the accounts view for one account, active or archived. It shows the account's name and the lines of R28–R31: date, type, the other account for a transfer, the concepto (the movement note), the amount with its sign and the balance after the line, starting from the opening balance. The user can go back to the accounts view.
 - **Copias (backups) view:** choose the backup folder, see the available backups, and restore one after confirming (R23, R26). While no folder is chosen, the fixed warning of R25 is visible in the app.
 
 No further UI details are specified in v1.

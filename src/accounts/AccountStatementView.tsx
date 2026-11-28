@@ -119,7 +119,7 @@ export default function AccountStatementView({
                     <th scope="col">Tipo</th>
                     <th scope="col">Otra cuenta</th>
                     <th scope="col">Categoría</th>
-                    <th scope="col">Nota</th>
+                    <th scope="col">Concepto</th>
                     <th scope="col" className="r">
                       Importe
                     </th>

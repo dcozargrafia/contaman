@@ -120,6 +120,13 @@ describe("account statement", () => {
     expect(api.accountStatement).toHaveBeenCalledWith(1);
   });
 
+  it("names the note column Concepto", async () => {
+    await openStatement("Ver extracto Cuenta corriente");
+
+    expect(screen.getByRole("columnheader", { name: "Concepto" })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "Nota" })).toBeNull();
+  });
+
   it("lists the lines oldest first with date, signed amount and balance after", async () => {
     await openStatement("Ver extracto Cuenta corriente");
 

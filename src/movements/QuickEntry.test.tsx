@@ -106,6 +106,17 @@ const field = (form: HTMLElement, label: string) =>
   within(form).getByLabelText(label) as HTMLInputElement | HTMLSelectElement;
 
 describe("N opens the gasto form from any view (R35)", () => {
+  it("shows the Concepto field right after Importe", async () => {
+    await openView("Cuentas", "Cuenta corriente");
+    const dialog = await pressN();
+
+    const concepto = field(dialog, "Concepto (opcional)");
+    expect(
+      field(dialog, "Importe (€)").compareDocumentPosition(concepto) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it.each([
     ["Cuentas", "Cuenta corriente"],
     ["Movimientos", "gasto 1"],
@@ -315,7 +326,7 @@ describe("saving the quick entry", () => {
     await openView(name, ready);
     const dialog = await pressN();
     fireEvent.change(field(dialog, "Importe (€)"), { target: { value: "12" } });
-    fireEvent.change(field(dialog, "Nota (opcional)"), {
+    fireEvent.change(field(dialog, "Concepto (opcional)"), {
       target: { value: "cafe rapido" },
     });
 

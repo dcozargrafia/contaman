@@ -256,6 +256,14 @@ export default function MovementFormDialog({
             />
           </label>
         </div>
+        <label className="field">
+          Concepto (opcional)
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
         {type === "transferencia" ? (
           <div className="grid2">
             <Select
@@ -287,14 +295,6 @@ export default function MovementFormDialog({
             />
           </>
         )}
-        <label className="field">
-          Nota (opcional)
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </label>
         <Hint>Las cuentas y categorías archivadas no aparecen aquí.</Hint>
         <FormError message={error} />
         <DialogActions

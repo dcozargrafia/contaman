@@ -144,7 +144,41 @@ function fill(dialog: HTMLElement, label: string, value: string) {
   });
 }
 
+function followsInDom(a: HTMLElement, b: HTMLElement) {
+  return Boolean(
+    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+}
+
 describe("MovementsView", () => {
+  it("names the note field Concepto, right after Importe, when creating", async () => {
+    const dialog = await openNewForm();
+
+    const concepto = within(dialog).getByLabelText("Concepto (opcional)");
+    expect(
+      followsInDom(within(dialog).getByLabelText("Importe (€)"), concepto),
+    ).toBe(true);
+    expect(
+      followsInDom(concepto, within(dialog).getByLabelText("Cuenta")),
+    ).toBe(true);
+    expect(within(dialog).queryByLabelText(/Nota/)).toBeNull();
+  });
+
+  it("names the note field Concepto, right after Importe, when editing", async () => {
+    const dialog = await openEditForm("Compra semanal");
+
+    const concepto = within(dialog).getByLabelText(
+      "Concepto (opcional)",
+    ) as HTMLInputElement;
+    expect(concepto.value).toBe("Compra semanal");
+    expect(
+      followsInDom(within(dialog).getByLabelText("Importe (€)"), concepto),
+    ).toBe(true);
+    expect(
+      followsInDom(concepto, within(dialog).getByLabelText("Cuenta")),
+    ).toBe(true);
+  });
+
   it("lists movements with date, type, account, category and signed amount", async () => {
     render(<MovementsView />);
     await screen.findByText("Compra semanal");
@@ -222,7 +256,7 @@ describe("MovementsView", () => {
     fill(dialog, "Importe (€)", "1.250,50");
     choose(within(dialog).getByLabelText("Cuenta"), "Efectivo");
     choose(within(dialog).getByLabelText("Categoría"), "Ocio");
-    fill(dialog, "Nota (opcional)", "  Cine  ");
+    fill(dialog, "Concepto (opcional)", "  Cine  ");
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Guardar movimiento" }),
     );
@@ -348,7 +382,7 @@ describe("MovementsView", () => {
     ).toBe("64,32");
 
     fireEvent.click(within(dialog).getByLabelText("Ingreso"));
-    fill(dialog, "Nota (opcional)", "Reembolso");
+    fill(dialog, "Concepto (opcional)", "Reembolso");
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Guardar movimiento" }),
     );
