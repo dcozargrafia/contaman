@@ -583,4 +583,61 @@ mod tests {
         assert!(matches!(result, Err(Error::Sqlite(_))));
         assert_eq!(count(&db, "accounts"), 0);
     }
+
+    #[test]
+    fn foreign_keys_are_still_enforced_after_a_committed_and_a_rolled_back_transaction() {
+        let (_dir, mut db) = open_temp();
+        let orphan_movement = "INSERT INTO movements (type, date, amount, account_id)
+                               VALUES ('ingreso', '2026-01-31', 1, 999)";
+
+        db.transaction(|_tx| Ok::<(), Error>(())).unwrap();
+        let _: Result<(), Error> = db.transaction(|_tx| Err(Error::EmptyName));
+
+        assert_eq!(pragma_i64(&db, "foreign_keys"), 1);
+        assert!(db.connection().execute(orphan_movement, []).is_err());
+        assert_eq!(count(&db, "movements"), 0);
+    }
+
+    #[test]
+    fn a_failing_migration_rolls_back_and_leaves_the_v1_file_untouched() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        // Distinct accounts, but duplicate categories: the migration creates the accounts
+        // index first and then fails on the categories one.
+        conn.execute_batch(
+            "INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100), ('Cash', 0);
+             INSERT INTO categories (name, kind) VALUES ('Food', 'expense'), ('food', 'expense');",
+        )
+        .unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        drop(conn);
+
+        let result = Database::open(&path);
+
+        assert!(matches!(result, Err(Error::Sqlite(_))));
+        let conn = Connection::open(&path).unwrap();
+        let version: i64 = conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 1);
+        let indexes: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type = 'index' AND name IN ('accounts_name', 'categories_name')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(indexes, 0);
+        let rows: (i64, i64) = conn
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM accounts), (SELECT COUNT(*) FROM categories)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(rows, (2, 2));
+    }
 }
