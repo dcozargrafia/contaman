@@ -16,7 +16,7 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 ## Tasks
 
 - [x] T1 — S1 — writer (docs) — commit: 0a75ef5
-- [ ] T2 — S2 — writer — commit: pending
+- [x] T2 — S2 — writer — commit: 711317c
 - [ ] T3 — S3 — writer — commit: pending
 - [ ] T4 — S4 — writer — commit: pending
 - [ ] T5 — S5 — writer — commit: pending
@@ -30,3 +30,4 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - **L3** Decision (parent): filters run in the UI over the already loaded movements (single user, small data; filtering is presentation, not a business rule); the running balance is a domain calculation, so it lives in core (T2).
 - **L4** T1 done: R28–R31 statement, R32–R34 filters (category never matches transferencia/ajuste; text ignores case and accents as R21; no note never matches), R35–R37 quick entry (archived last account → none preselected), §5 statement view, §6 packaging. Commit 0a75ef5.
 - **L5** (user, on the first three generated icons: green ledger, gold coins, piggy bank): "Ninguno, generá otros"
+- **L6** T2: Database::account_statement (statement.rs; one SELECT with window SUM; lines date then id ascending; effect, other_account_id, running balance; last balance = account_balance; archived ok; unknown → NotFound). RED not observed (tests and code in one pass; first compiled run 6/7, the failure was a test expectation). Parent re-ran `cargo test -p contaman-core statement` (7 passed). Commit 711317c. AGENTS.md sentence pending.
