@@ -426,4 +426,32 @@ mod tests {
             Err(Error::DuplicateName)
         ));
     }
+
+    #[test]
+    fn a_category_name_with_enie_is_distinct_from_the_one_with_n() {
+        let (_dir, mut db) = open_temp();
+        db.create_category("Año", CategoryKind::Expense).unwrap();
+
+        db.create_category("Ano", CategoryKind::Expense).unwrap();
+
+        for variant in ["año", "AÑO"] {
+            assert!(matches!(
+                db.create_category(variant, CategoryKind::Expense),
+                Err(Error::DuplicateName)
+            ));
+        }
+        assert_eq!(names(&db, Listing::All, None).len(), 2);
+    }
+
+    #[test]
+    fn a_category_name_with_a_diaeresis_collides_with_the_plain_one() {
+        let (_dir, mut db) = open_temp();
+        db.create_category("Pingüino", CategoryKind::Expense)
+            .unwrap();
+
+        assert!(matches!(
+            db.create_category("Pinguino", CategoryKind::Income),
+            Err(Error::DuplicateName)
+        ));
+    }
 }

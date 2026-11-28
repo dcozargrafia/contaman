@@ -27,17 +27,31 @@ pub(crate) fn normalize_name(name: &str) -> Result<&str, Error> {
     }
 }
 
-/// The comparison key of a name: Unicode NFD, combining marks removed, lowercased. Two names
-/// are the same (R21) when their keys are equal, so "Alimentación", "alimentacion" and
+/// The comparison key of a name: Unicode NFD, accents removed, lowercased. Two names are the
+/// same (R21) when their keys are equal, so "Alimentación", "alimentacion" and
 /// "ALIMENTACIÓN" collide. It is stored in `name_key`, under a unique index, because
-/// SQLite can only fold ASCII on its own. Letters like "ñ" fold to "n" too: that is
-/// what "ignoring accents" means for NFD.
+/// SQLite can only fold ASCII on its own.
+///
+/// "ñ" is the exception: in Spanish it is a letter of its own ("año" is not "ano"), so the
+/// tilde that follows an "n" is kept. Decomposing first and keeping that one mark is
+/// clearer than special-casing the precomposed characters, and it also covers a name
+/// typed already decomposed.
 pub(crate) fn name_key(name: &str) -> String {
-    name.nfd()
-        .filter(|c| !is_combining_mark(*c))
-        .flat_map(char::to_lowercase)
-        .collect()
+    let mut key = String::new();
+    let mut after_n = false;
+    for c in name.nfd() {
+        let keeps_tilde = c == COMBINING_TILDE && after_n;
+        if is_combining_mark(c) && !keeps_tilde {
+            continue;
+        }
+        key.extend(c.to_lowercase());
+        // A kept tilde is not a base letter, so a second tilde would be dropped.
+        after_n = matches!(c, 'n' | 'N');
+    }
+    key
 }
+
+const COMBINING_TILDE: char = '\u{0303}';
 
 /// Fills `name_key` of every row in `table` (a literal chosen by the caller) during the v3
 /// migration. A later row (higher id) whose key is already taken is renamed by appending

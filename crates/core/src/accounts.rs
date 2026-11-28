@@ -368,4 +368,31 @@ mod tests {
             Err(Error::DuplicateName)
         ));
     }
+
+    #[test]
+    fn an_account_name_with_enie_is_distinct_from_the_one_with_n() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("Año", 0).unwrap();
+
+        db.create_account("Ano", 0).unwrap();
+
+        for variant in ["año", "AÑO"] {
+            assert!(matches!(
+                db.create_account(variant, 0),
+                Err(Error::DuplicateName)
+            ));
+        }
+        assert_eq!(names(&db, Listing::All).len(), 2);
+    }
+
+    #[test]
+    fn an_account_name_with_a_diaeresis_collides_with_the_plain_one() {
+        let (_dir, mut db) = open_temp();
+        db.create_account("Pingüino", 0).unwrap();
+
+        assert!(matches!(
+            db.create_account("Pinguino", 0),
+            Err(Error::DuplicateName)
+        ));
+    }
 }
