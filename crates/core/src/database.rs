@@ -81,6 +81,9 @@ const MIGRATIONS: &[&str] = &[
     ",
 ];
 
+/// The schema version this build writes and understands.
+pub(crate) const SCHEMA_VERSION: usize = MIGRATIONS.len();
+
 /// Error returned by the database layer.
 #[derive(Debug)]
 pub enum Error {
@@ -113,6 +116,10 @@ pub enum Error {
     InvalidMonth,
     /// A computed amount does not fit in an `i64` number of cents.
     AmountOutOfRange,
+    /// The file or name chosen for a restore is not an intact contaman backup.
+    InvalidBackup,
+    /// The backup folder could not be read or written.
+    BackupIo(std::io::Error),
 }
 
 impl fmt::Display for Error {
@@ -139,6 +146,8 @@ impl fmt::Display for Error {
             }
             Error::InvalidMonth => write!(f, "the month must be 1-12 of a year from 0 to 9999"),
             Error::AmountOutOfRange => write!(f, "the amount is too large"),
+            Error::InvalidBackup => write!(f, "the file is not a valid contaman backup"),
+            Error::BackupIo(err) => write!(f, "backup folder error: {err}"),
         }
     }
 }
@@ -147,6 +156,7 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Error::Sqlite(err) => Some(err),
+            Error::BackupIo(err) => Some(err),
             Error::UnsupportedSchemaVersion { .. }
             | Error::EmptyName
             | Error::DuplicateName
@@ -159,8 +169,15 @@ impl std::error::Error for Error {
             | Error::AdjustmentNotEditable
             | Error::AdjustmentNotAllowed
             | Error::InvalidMonth
-            | Error::AmountOutOfRange => None,
+            | Error::AmountOutOfRange
+            | Error::InvalidBackup => None,
         }
+    }
+}
+
+impl From<std::io::Error> for Error {
+    fn from(err: std::io::Error) -> Self {
+        Error::BackupIo(err)
     }
 }
 
@@ -172,7 +189,7 @@ impl From<rusqlite::Error> for Error {
 
 /// An open contaman database with its schema up to date.
 pub struct Database {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl Database {
@@ -217,7 +234,7 @@ impl Database {
 }
 
 /// Applies the migrations newer than the file's `user_version`, atomically.
-fn migrate(conn: &mut Connection) -> Result<(), Error> {
+pub(crate) fn migrate(conn: &mut Connection) -> Result<(), Error> {
     // IMMEDIATE and reading the version inside the transaction: if two processes open a
     // fresh file together, the second waits, then sees the first one's work and skips it.
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;

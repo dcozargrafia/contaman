@@ -52,6 +52,15 @@ impl From<CoreError> for ApiError {
             CoreError::AdjustmentNotAllowed => "adjustment_not_allowed",
             CoreError::InvalidMonth => "invalid_month",
             CoreError::AmountOutOfRange => "amount_out_of_range",
+            CoreError::InvalidBackup => "invalid_backup",
+            CoreError::BackupIo(detail) => {
+                // The detail can name folders; it stays in the log, not in the response.
+                eprintln!("contaman: backup folder error: {detail}");
+                return Self::new(
+                    "backup_io",
+                    "the backup folder could not be read or written",
+                );
+            }
         };
         Self::new(code, error.to_string())
     }

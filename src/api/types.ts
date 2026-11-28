@@ -85,6 +85,8 @@ export type ApiErrorCode =
   | "adjustment_not_allowed"
   | "invalid_month"
   | "amount_out_of_range"
+  | "invalid_backup"
+  | "backup_io"
   | "startup_failed"
   | "internal"
   // Not sent by Rust: the failure did not come from a contaman command.
