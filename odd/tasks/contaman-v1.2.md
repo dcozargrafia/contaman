@@ -19,7 +19,7 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - [x] T2 — S2 — writer — commit: 711317c
 - [x] T3 — S3 — writer — commit: 6d7d674
 - [ ] T4 — S4 — writer — commit: pending
-- [ ] T5 — S5 — writer — commit: pending
+- [x] T5 — S5 — writer — commit: b93cdba (runtime check pending a GUI run)
 - [ ] T6 — S6 — parent (image generation) + user choice — commit: pending
 - [ ] T7 — S7 — writer (Risk: item 5, build and bundle configuration) — commit: pending
 
@@ -33,3 +33,4 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - **L6** T2: Database::account_statement (statement.rs; one SELECT with window SUM; lines date then id ascending; effect, other_account_id, running balance; last balance = account_balance; archived ok; unknown → NotFound). RED not observed (tests and code in one pass; first compiled run 6/7, the failure was a test expectation). Parent re-ran `cargo test -p contaman-core statement` (7 passed). Commit 711317c. AGENTS.md sentence pending.
 - **L7** (user, choosing from the second batch: wallet, scale, bars, receipt): "la cartera" — icon source `.pi/generated-images/contaman-icon-wallet.png` (terracotta wallet on a charcoal squircle, white background outside the squircle, so it needs transparent corners).
 - **L8** T3: filters.ts + MovementFilters.tsx; normalizeText in src/shared/text.ts (ñ distinct, decomposed ñ handled); month picker lists months with movements; category filter hides transfers/ajustes. RED 12 failing, GREEN 141. Parent re-ran `pnpm test`. Commit 6d7d674. AGENTS.md sentence pending.
+- **L9** T5: account_statement command + DTOs + contract fixture + accountStatement wrapper; AccountStatementView inside Cuentas (statementOf state, 'Extracto' on every row, archived included), styles in src/accounts/statement.css. RED observed (Rust compile, vitest 1/9 and 7/7), GREEN; writer: fmt, clippy, cargo test (34 app + 130 core), typecheck, lint, format clean; full pnpm test had 19 failures only in T4's in-progress QuickEntry.test.tsx. Parent re-ran `pnpm vitest run src/accounts src/api`. formatDate now copied a third time (follow-up). Commit b93cdba.
