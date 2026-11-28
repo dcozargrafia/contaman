@@ -15,7 +15,7 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 
 ## Tasks
 
-- [ ] T1 — S1 — writer (docs) — commit: pending
+- [x] T1 — S1 — writer (docs) — commit: 0a75ef5
 - [ ] T2 — S2 — writer — commit: pending
 - [ ] T3 — S3 — writer — commit: pending
 - [ ] T4 — S4 — writer — commit: pending
@@ -28,3 +28,5 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - **L1** (user, starting v1.2 after merging PR #3): "vamos"
 - **L2** (user, v1.2 scope): "Combinables y se olvidan al salir (Recomendado)"; "Atajo dentro de la app (Recomendado)"; "Desde Cuentas, todos los movimientos (Recomendado)"; "Lo genero yo y lo elegís (Recomendado)"
 - **L3** Decision (parent): filters run in the UI over the already loaded movements (single user, small data; filtering is presentation, not a business rule); the running balance is a domain calculation, so it lives in core (T2).
+- **L4** T1 done: R28–R31 statement, R32–R34 filters (category never matches transferencia/ajuste; text ignores case and accents as R21; no note never matches), R35–R37 quick entry (archived last account → none preselected), §5 statement view, §6 packaging. Commit 0a75ef5.
+- **L5** (user, on the first three generated icons: green ledger, gold coins, piggy bank): "Ninguno, generá otros"
