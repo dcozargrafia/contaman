@@ -99,12 +99,32 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R15.** Adjustments appear only in the separate "ajustes" line and are never counted as income or expense.
 - **R16.** Current account balances are shown in the accounts view, not in the monthly summary.
 
+**Account statement**
+
+- **R28.** The account statement of an account lists every movement that touches it: its `gasto` and `ingreso`, the `transferencia` where it is the origin or the destination, and its `ajuste`. Lines are in date order, oldest first; movements of the same date follow the order in which they were created.
+- **R29.** Each line shows the balance of the account after that line. The first line starts from the opening balance and applies the effect of each movement as in R12. The balance after the last line equals the current balance of the account (R12). An account with no movements has no lines.
+- **R30.** A transfer line shows the other account (the destination on the origin's statement, the origin on the destination's) and its effect on the balance is negative on the origin and positive on the destination (R11).
+- **R31.** The statement works for archived accounts too (R4).
+
+**Movement filters**
+
+- **R32.** The movements list can be filtered by month, account, category, type and text, all at once. A movement is shown only if it matches every filter that is set (AND); a filter that is not set matches everything.
+- **R33.** Filter semantics: _month_ matches the movements whose date is in that calendar month; _account_ matches a movement that touches that account, so a `transferencia` matches by either its origin or its destination; _category_ matches the movements with that category, so `transferencia` and `ajuste` never match while a category is set; _type_ matches one of `gasto`, `ingreso`, `transferencia`, `ajuste`; _text_ matches the movements whose note contains the text, ignoring letter case and accents as in R21 (a movement without a note never matches a text).
+- **R34.** Filters are only a way of viewing the list: they never change or delete data. They are forgotten when the user leaves the movements view; the next time it opens, no filter is set.
+
+**Quick entry**
+
+- **R35.** Pressing the `N` key anywhere in the app opens the form to create a `gasto`, with today's date (local date) and the last account used already filled in. Pressing `Enter` in the form saves it, with the same validation as any other `gasto`.
+- **R36.** The `N` key does nothing while a dialog is open or a text field has the focus, so typing the letter never opens the form.
+- **R37.** The last account used is the account of the most recently created `gasto` or `ingreso`, or the origin account of the most recently created `transferencia`, whichever was created last (`ajuste` does not count). If there is none, or that account is archived (R4), no account is preselected.
+
 ## 5. Screens / views (functional level)
 
 - **Accounts view:** list of accounts with their current balances; create, edit, archive, and unarchive accounts. Account editing is confirmed.
 - **Categories management:** create, edit, archive, and unarchive categories.
-- **Movements list:** list of movements with create, edit, and delete.
+- **Movements list:** list of movements with create, edit, and delete. Since v1.2 it also has the filters of R32–R34 (month, account, category, type and text, combinable, reset when leaving the view) and the `N` quick entry of R35–R37.
 - **Monthly summary:** summary for a selected month as described in R13–R15.
+- **Account statement (v1.2):** opened from the accounts view for one account, active or archived. It shows the account's name and the lines of R28–R31: date, type, the other account for a transfer, note, the amount with its sign and the balance after the line, starting from the opening balance. The user can go back to the accounts view.
 - **Copias (backups) view:** choose the backup folder, see the available backups, and restore one after confirming (R23, R26). While no folder is chosen, the fixed warning of R25 is visible in the app.
 
 No further UI details are specified in v1.
@@ -114,6 +134,8 @@ No further UI details are specified in v1.
 - Domain rules and data access live in a core layer independent of the React UI, so the v1.3 MCP process can reuse it.
 - Two processes are expected to use the same SQLite file later: use WAL mode and transactions.
 - The core layer is a Rust crate (working name `core`) using `rusqlite`; the Tauri app exposes it to the React UI through typed Tauri commands, and the v1.3 MCP server will be a separate Rust binary reusing the same crate.
+
+- **Packaging (v1.2):** the app is built as an unsigned macOS `.dmg` with the app icon (`pnpm tauri build`). It is not signed or notarized, so macOS warns the first time it is opened and the user has to allow it explicitly. There is no paid Apple Developer account. This is a distribution matter with no business rule.
 
 ## 7. Key decisions
 

@@ -1,0 +1,30 @@
+# contaman v1.2 — Daily use
+
+Roadmap v1.2 from docs/spec-v1.md §8: filters and search in Movimientos, quick entry and keyboard shortcuts, account statement, unsigned macOS packaging.
+Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the user's exact words.
+
+## Specs
+
+- **S1** Spec rules and §5 views in docs/spec-v1.md for the four v1.2 items, from L2. Roadmap text: "Filters and search in Movimientos: by month, account, category and text."; "Quick entry and keyboard shortcuts."; "Account statement: one account's movements with a running balance."; "Packaging: installable macOS app (.dmg, icon), unsigned (macOS warns on first open; no paid Apple Developer account)."
+- **S2** Core: account statement — one account's movements (including transfers in and out and ajustes) in date order with the running balance after each line, starting from the opening balance; archived accounts included. User choice: "Desde Cuentas, todos los movimientos (Recomendado)".
+- **S3** UI filters in Movimientos. User choice: "Combinables y se olvidan al salir (Recomendado)" — month, account, category, type and text at once; reset when leaving the view.
+- **S4** UI quick entry. User choice: "Atajo dentro de la app (Recomendado)" — a key (e.g. N) opens the gasto form with today's date and the last account used; Enter saves.
+- **S5** App + UI: account statement view, opened from Cuentas, through a typed command.
+- **S6** App icon. User choice: "Lo genero yo y lo elegís (Recomendado)" — the parent proposes two or three generated options and the user picks one.
+- **S7** Packaging: `pnpm tauri build` produces an unsigned .dmg with the chosen icon; README explains installing it and the first-open warning.
+
+## Tasks
+
+- [ ] T1 — S1 — writer (docs) — commit: pending
+- [ ] T2 — S2 — writer — commit: pending
+- [ ] T3 — S3 — writer — commit: pending
+- [ ] T4 — S4 — writer — commit: pending
+- [ ] T5 — S5 — writer — commit: pending
+- [ ] T6 — S6 — parent (image generation) + user choice — commit: pending
+- [ ] T7 — S7 — writer (Risk: item 5, build and bundle configuration) — commit: pending
+
+## Log
+
+- **L1** (user, starting v1.2 after merging PR #3): "vamos"
+- **L2** (user, v1.2 scope): "Combinables y se olvidan al salir (Recomendado)"; "Atajo dentro de la app (Recomendado)"; "Desde Cuentas, todos los movimientos (Recomendado)"; "Lo genero yo y lo elegís (Recomendado)"
+- **L3** Decision (parent): filters run in the UI over the already loaded movements (single user, small data; filtering is presentation, not a business rule); the running balance is a domain calculation, so it lives in core (T2).
