@@ -40,13 +40,13 @@ UI layer (T9):
 
 - `src/movements`: `MovementsView` lists every movement newest first (archived accounts and categories included, names resolved from `listAccounts("all")`/`listCategories("all")`), with `MovementFormDialog` (create/edit gasto, ingreso, transferencia; the type can change on edit) and `DeleteMovementDialog` (confirmation, permanent delete). An `ajuste` row offers delete only.
 - New choices offer active accounts and categories of the type's kind; an edit also keeps the archived account/category the movement already uses. Amounts must parse to positive cents on the client, otherwise the form shows the amount message without calling the API; everything else is validated by the core and shown through `src/shared/errors.ts`. Dates use `<input type="date">` (`YYYY-MM-DD`), shown as `dd/mm/yyyy`.
-- Not verified at runtime yet: the Movimientos view has only vitest coverage until a GUI run.
+- Verified at runtime: the Movimientos view was run in the Tauri window with the debug build.
 
 UI layer (T10):
 
 - `src/summary`: `SummaryView` shows one month (default: the current month; previous/next buttons, across year boundaries) from `monthlySummary(year, month)`: income, expenses, net (signed), the separate ajustes line (labelled as not counted as income or expense; net excludes it, R15) and the per-category totals for expenses and incomes in the order the core returns them (archived categories included). Each month is a separate load (`MonthSummary` keyed by month), so a new month starts in the loading state; an empty month (no categories and no ajustes) shows a message instead of the figures.
 - Category bars use discrete width classes (`w5`…`w100`, steps of 5 in `src/App.css`, relative to the largest total of the section), never inline `style` (strict CSP).
-- Not verified at runtime yet: the Resumen view has only vitest coverage until a GUI run.
+- Verified at runtime: the Resumen view was run in the Tauri window with the debug build.
 
 Structure:
 
