@@ -17,7 +17,7 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 
 - [x] T1 — S1 — writer (docs) — commit: 6152ad8
 - [x] T2 — S2 — writer (Risk: item 1, restore replaces stored data) — commit: 6332139, 123e5f7
-- [ ] T3 — S3 — writer (Risk: items 2, 5, dialog plugin dependency and capability) — commit: pending
+- [ ] T3 — S3 — writer (Risk: items 2, 5, dialog plugin dependency and capability) — commit: cc00e5b (independent verifier pending)
 - [ ] T4 — S4 — writer — commit: pending
 - [x] T5 — S5 — writer — commit: 176b8e9
 - [ ] T6 — S6 — writer (Risk: item 1, index migration on existing data) — commit: pending
@@ -36,3 +36,4 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - **L9** T2 fix: restore migrates a `<name>.restore.tmp` scratch copy first; only then the pre-restore backup and the copy into the live DB. Regression test observed RED then GREEN; parent re-ran `cargo test -p contaman-core backups` (15 passed). Commit 123e5f7. T2 closed.
 - **L10** T5: two tests added (foreign keys after committed and rolled-back transactions; a failing migration 2 leaves the v1 file at user_version 1 with data unchanged). Both pass on existing code (no defect). Parent re-ran `cargo test -p contaman-core database::`. Commit 176b8e9.
 - **L11** (user, on accent duplicates found by the T6 migration): "jpero todavía no hay base de datos. no se ha usado la app en serio todavía, pero bueno, qué me recomiendas?" — Parent recommendation applied: rename the later duplicate with a " (2)" style suffix so the migration never blocks startup.
+- **L12** T3: settings.json (backupFolder) in app_config_dir, atomic write; startup daily_backup never blocks (lastAutomatic failed); commands backup_status, choose_backup_folder (Rust-side tauri-plugin-dialog, no capability permission; makes today's backup at once, stores the folder only if it works), list_backups, restore_backup(fileName); new codes no_backup_folder, settings_io; chrono (clock only). Parent re-ran `pnpm test` (105 passed); writer reported fmt, clippy, cargo test (32 app + 105 core), typecheck, lint, format:check, tauri build clean. RED exception: settings.rs tests written with the code. Untested: native picker, local_today. Commit cc00e5b.
