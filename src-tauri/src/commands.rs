@@ -3,11 +3,14 @@
 //! camelCase argument keys; Tauri converts them to the snake_case parameters below.
 
 use contaman_core::Error as CoreError;
-use tauri::{State, ipc::Invoke};
+use std::path::PathBuf;
+
+use tauri::{AppHandle, Runtime, State, ipc::Invoke};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::dto::{
-    Account, AccountBalance, Category, CategoryKind, Listing, MonthlySummary, Movement,
-    MovementData,
+    Account, AccountBalance, BackupInfo, BackupStatus, Category, CategoryKind, Listing,
+    MonthlySummary, Movement, MovementData,
 };
 use crate::error::ApiError;
 use crate::state::AppState;
@@ -151,6 +154,48 @@ async fn monthly_summary(
     state.with_database(|db| Ok(db.monthly_summary(year, month)?.into()))
 }
 
+/// Today's date in the local time zone as `YYYY-MM-DD`: the day R22 counts backups by.
+pub fn local_today() -> String {
+    chrono::Local::now().format("%Y-%m-%d").to_string()
+}
+
+/// Opens the native folder picker and waits for the answer; `None` when the user cancels.
+/// The one part of the backup commands no test can drive: it needs a real window.
+fn pick_folder<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
+    app.dialog()
+        .file()
+        .blocking_pick_folder()
+        .and_then(|path| path.into_path().ok())
+}
+
+#[tauri::command]
+async fn backup_status(state: State<'_, AppState>) -> ApiResult<BackupStatus> {
+    state.backup_status()
+}
+
+/// Asks for a folder and makes it the backup folder; `null` when the user cancels.
+#[tauri::command]
+async fn choose_backup_folder<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+) -> ApiResult<Option<BackupStatus>> {
+    match pick_folder(&app) {
+        Some(folder) => state.set_backup_folder(folder, &local_today()).map(Some),
+        None => Ok(None),
+    }
+}
+
+#[tauri::command]
+async fn list_backups(state: State<'_, AppState>) -> ApiResult<Vec<BackupInfo>> {
+    state.list_backups()
+}
+
+/// Resolves to the copy of the current data saved before the restore.
+#[tauri::command]
+async fn restore_backup(state: State<'_, AppState>, file_name: String) -> ApiResult<BackupInfo> {
+    state.restore_backup(&file_name, &local_today())
+}
+
 /// The handler that dispatches every command of the app (also used with the mock runtime
 /// in tests).
 pub fn handler<R: tauri::Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
@@ -172,5 +217,9 @@ pub fn handler<R: tauri::Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         account_balances,
         adjust_balance,
         monthly_summary,
+        backup_status,
+        choose_backup_folder,
+        list_backups,
+        restore_backup,
     ]
 }

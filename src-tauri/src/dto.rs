@@ -5,6 +5,8 @@
 use contaman_core as core;
 use serde::{Deserialize, Serialize};
 
+use crate::error::ApiError;
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Listing {
@@ -271,4 +273,45 @@ impl From<core::MonthlySummary> for MonthlySummary {
             categories: summary.categories.into_iter().map(Into::into).collect(),
         }
     }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupInfo {
+    pub file_name: String,
+    pub date: String,
+}
+
+impl From<core::BackupInfo> for BackupInfo {
+    fn from(backup: core::BackupInfo) -> Self {
+        Self {
+            file_name: backup.file_name,
+            date: backup.date,
+        }
+    }
+}
+
+/// What the backup made at startup (or right after choosing a folder) came to.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum AutomaticBackup {
+    Created {
+        backup: BackupInfo,
+    },
+    /// Today's backup already existed, so none was made (R22).
+    AlreadyMade,
+    Failed {
+        error: ApiError,
+    },
+}
+
+/// Everything the Copias view needs in one call. `list_error` is set when the folder is
+/// chosen but cannot be read (for example an unplugged disk), so the view can still show it.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupStatus {
+    pub folder: Option<String>,
+    pub backups: Vec<BackupInfo>,
+    pub list_error: Option<ApiError>,
+    pub last_automatic: Option<AutomaticBackup>,
 }

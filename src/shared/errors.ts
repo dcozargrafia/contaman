@@ -25,6 +25,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   invalid_backup: "El archivo no es una copia de seguridad válida de contaman",
   backup_io:
     "No se pudo leer ni escribir en la carpeta de copias. Comprueba que existe y que tienes acceso",
+  no_backup_folder: "Elige primero una carpeta para las copias de seguridad",
+  settings_io: "No se pudo guardar la configuración",
   startup_failed:
     "La base de datos no se pudo abrir. Cierra contaman y vuelve a abrirlo",
   internal: "Error interno. Inténtalo de nuevo",

@@ -7,6 +7,8 @@ import type {
   Account,
   AccountBalance,
   ApiErrorCode,
+  BackupInfo,
+  BackupStatus,
   Category,
   CategoryKind,
   Listing,
@@ -115,3 +117,15 @@ export const adjustBalance = (
 
 export const monthlySummary = (year: number, month: number) =>
   call<MonthlySummary>("monthly_summary", { year, month });
+
+export const backupStatus = () => call<BackupStatus>("backup_status");
+
+/** Opens the native folder picker; resolves to `null` when the user cancels. */
+export const chooseBackupFolder = () =>
+  call<BackupStatus | null>("choose_backup_folder");
+
+export const listBackups = () => call<BackupInfo[]>("list_backups");
+
+/** Resolves to the copy of the current data that was saved before the restore. */
+export const restoreBackup = (fileName: string) =>
+  call<BackupInfo>("restore_backup", { fileName });

@@ -5,7 +5,7 @@ use serde::Serialize;
 
 /// Serialized as `{ "code": ..., "message": ... }`. The UI branches on `code`, which never
 /// changes once released; `message` is only for display and may be reworded.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ApiError {
     code: &'static str,
     message: String,
@@ -22,6 +22,17 @@ impl ApiError {
     /// The database could not be opened at startup, so no command can work.
     pub fn startup_failed(message: impl Into<String>) -> Self {
         Self::new("startup_failed", message)
+    }
+
+    /// A backup operation was asked for before the user chose a backup folder.
+    pub fn no_backup_folder() -> Self {
+        Self::new("no_backup_folder", "no backup folder has been chosen")
+    }
+
+    /// The settings file could not be written; the detail stays in the log.
+    pub fn settings_io(detail: &std::io::Error) -> Self {
+        eprintln!("contaman: cannot save the settings: {detail}");
+        Self::new("settings_io", "the settings could not be saved")
     }
 
     /// A bug on our side (a poisoned lock); nothing the user can act on.

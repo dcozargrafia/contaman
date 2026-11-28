@@ -18,9 +18,14 @@ contaman-core = { path = "../crates/core" }
 tauri = { version = "2", features = [] }
 # Same serde that Tauri already uses; the DTOs in `dto.rs` and the command errors derive it.
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Native folder picker, called from Rust only (the UI needs no plugin permission).
+tauri-plugin-dialog = "2"
+# Local calendar date for the daily backup (std has none). `clock` only: no default features.
+# Chosen over `time`, whose local offset lookup is unsound/refused in multi-threaded programs.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 [dev-dependencies]
 # `test` gives the mock runtime, which drives the real command handlers through the IPC layer.
 tauri = { version = "2", features = ["test"] }
-serde_json = "1"
 tempfile = "3"
