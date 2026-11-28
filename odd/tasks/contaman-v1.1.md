@@ -19,7 +19,7 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - [x] T2 — S2 — writer (Risk: item 1, restore replaces stored data) — commit: 6332139, 123e5f7
 - [ ] T3 — S3 — writer (Risk: items 2, 5, dialog plugin dependency and capability) — commit: pending
 - [ ] T4 — S4 — writer — commit: pending
-- [ ] T5 — S5 — writer — commit: pending
+- [x] T5 — S5 — writer — commit: 176b8e9
 - [ ] T6 — S6 — writer (Risk: item 1, index migration on existing data) — commit: pending
 - [ ] T7 — S7 — writer (Risk: item 5, CI) — commit: 2caa775 (unverified until it runs on GitHub)
 
@@ -34,3 +34,4 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - **L7** T2: parent re-ran `cargo test -p contaman-core backups` (14 passed); writer reported fmt, clippy, cargo test (102 core + 15 app), pnpm typecheck/test clean. Decisions: names `contaman-YYYY-MM-DD[-N].db`; the pre-restore backup counts as that day's backup; restore never prunes (8 copies until the next daily_backup); list_backups is a free function. Known gaps: migration failing after the restore copy leaves old-schema data; only quick_check. Commit 6332139.
 - **L8** T2 independent verifier: R22, R24, R27 and restore inputs PASS (strict names, no traversal, symlinks/dirs untouched). Defect (medium): restore copies into the live DB before migrate, so a failing migration leaves old-schema data that Database::open cannot reopen (startup_failed lockout). Fix: migrate a temp copy first, then pre-restore backup, then copy. Advisories not fixed: retention remove_file error returns Err after a made backup; stale non-SQLite .tmp fails one attempt; quick_check has no foreign_key_check.
 - **L9** T2 fix: restore migrates a `<name>.restore.tmp` scratch copy first; only then the pre-restore backup and the copy into the live DB. Regression test observed RED then GREEN; parent re-ran `cargo test -p contaman-core backups` (15 passed). Commit 123e5f7. T2 closed.
+- **L10** T5: two tests added (foreign keys after committed and rolled-back transactions; a failing migration 2 leaves the v1 file at user_version 1 with data unchanged). Both pass on existing code (no defect). Parent re-ran `cargo test -p contaman-core database::`. Commit 176b8e9.
