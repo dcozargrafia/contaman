@@ -22,7 +22,7 @@ The app is not signed or notarized (no paid Apple Developer account), so macOS w
 1. Build the installer: `pnpm tauri build` (or `pnpm tauri build --bundles dmg` for the `.dmg` only). It needs the requirements listed below.
 2. The `.dmg` is created at `target/release/bundle/dmg/contaman_<version>_<arch>.dmg` (for example `contaman_0.1.0_aarch64.dmg`).
 3. Open the `.dmg` and drag contaman to the Applications folder.
-4. Open contaman from Applications. macOS says it cannot verify the app. To open it anyway, either right-click the app and choose Open, then confirm; or open System Settings → Privacy & Security, scroll to the message about contaman and click Open Anyway. You only need to do this once. (The exact wording and steps vary between macOS versions and were not verified on this one.)
+4. Open contaman from Applications once. macOS blocks it: click Done. Then open System Settings → Privacy & Security, scroll to Security, click **Open Anyway** next to the contaman message and confirm with your password. You only need to do this once. On macOS 14 and earlier, right-click → Open also works; since macOS 15 (Sequoia) Control-click no longer overrides Gatekeeper ([Apple Support: Safely open apps on your Mac](https://support.apple.com/en-us/102445)).
 
 If the build stops with a Finder/AppleScript timeout while making the `.dmg`, run it with `CI=true` to skip the Finder window styling.
 
