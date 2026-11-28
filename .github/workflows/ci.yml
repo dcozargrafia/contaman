@@ -12,7 +12,7 @@ permissions:
 # the side (TypeScript or Rust) that broke.
 jobs:
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       # No packageManager field in package.json: the version matches the one used locally.
@@ -30,7 +30,7 @@ jobs:
       - run: pnpm test
 
   rust:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       # System libraries Tauri 2 needs to compile on Linux
