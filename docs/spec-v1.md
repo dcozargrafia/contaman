@@ -21,7 +21,7 @@ contaman is a very simple personal-finance desktop app. It is a local native app
 - Multiple currencies (EUR only).
 - Budgets per category.
 - Bank CSV import.
-- MCP server (planned for v1.3, see Roadmap).
+- MCP server (planned for v1.4, see Roadmap).
 
 ## 3. Domain model
 
@@ -131,9 +131,9 @@ No further UI details are specified in v1.
 
 ## 6. Architecture constraints (v1)
 
-- Domain rules and data access live in a core layer independent of the React UI, so the v1.3 MCP process can reuse it.
+- Domain rules and data access live in a core layer independent of the React UI, so the v1.4 MCP process can reuse it.
 - Two processes are expected to use the same SQLite file later: use WAL mode and transactions.
-- The core layer is a Rust crate (working name `core`) using `rusqlite`; the Tauri app exposes it to the React UI through typed Tauri commands, and the v1.3 MCP server will be a separate Rust binary reusing the same crate.
+- The core layer is a Rust crate (working name `core`) using `rusqlite`; the Tauri app exposes it to the React UI through typed Tauri commands, and the v1.4 MCP server will be a separate Rust binary reusing the same crate.
 
 - **Packaging (v1.2):** the app is built as an unsigned macOS `.dmg` with the app icon (`pnpm tauri build`). It is not signed or notarized, so macOS warns the first time it is opened and the user has to allow it explicitly. There is no paid Apple Developer account. This is a distribution matter with no business rule.
 
@@ -142,13 +142,15 @@ No further UI details are specified in v1.
 - **Tauri over GPUI:** GPUI is pre-1.0, has sparse documentation, and is all-Rust; Tauri allows a React/TypeScript UI.
 - **Transfers as their own type:** modeling a transfer as an income plus an expense would inflate the summary.
 - **Integer cents:** avoids floating-point errors (e.g. 0.1 + 0.2).
-- **MCP deferred to v1.3:** domain rules will still change during v1, and the MCP server should come after data safety (v1.1) and the Movimientos filters (v1.2) that the agent will also use.
-- **Core layer in Rust:** one implementation of the rules and one SQLite driver for both processes; real transactions (`tauri-plugin-sql` uses a connection pool and does not reliably support BEGIN/COMMIT, see tauri-apps/plugins-workspace#886); domain rules testable with `cargo test` without the UI; Tauri already requires Rust. The v1.3 MCP server will use the official Rust MCP SDK (`rmcp`). Trade-off accepted: Dani learns Rust for the core.
+- **MCP deferred to v1.4:** domain rules will still change during v1, and the MCP server should come after data safety (v1.1) and the Movimientos filters (v1.2) that the agent will also use.
+- **Core layer in Rust:** one implementation of the rules and one SQLite driver for both processes; real transactions (`tauri-plugin-sql` uses a connection pool and does not reliably support BEGIN/COMMIT, see tauri-apps/plugins-workspace#886); domain rules testable with `cargo test` without the UI; Tauri already requires Rust. The v1.4 MCP server will use the official Rust MCP SDK (`rmcp`). Trade-off accepted: Dani learns Rust for the core.
 - **No login in v1:** in a local app, a login without database encryption protects nothing (the file is readable with `sqlite3`); real protection would require SQLCipher, and preparing for multi-user now would be YAGNI.
 
 ## 8. Roadmap
 
 ### v1.1 — Data safety
+
+Shipped. Merged in PR #3.
 
 - **Automatic backups:** the app makes them by itself (no manual step) to a folder the user chooses (e.g. iCloud Drive or an external disk), so they survive a disk failure. Restore is a user action.
 - **Missing database tests:** foreign keys stay on after `transaction()`; a failing migration rolls back.
@@ -157,32 +159,47 @@ No further UI details are specified in v1.
 
 ### v1.2 — Daily use
 
+Shipped. Merged in PR #4.
+
 - **Filters and search in Movimientos:** by month, account, category and text.
 - **Quick entry and keyboard shortcuts.**
 - **Account statement:** one account's movements with a running balance.
 - **Packaging:** installable macOS app (.dmg, icon), unsigned (macOS warns on first open; no paid Apple Developer account).
 
-### v1.3 — MCP server
+### v1.3 — Polish
 
-Moved from v1.1: it should come after data safety and the filters the agent will also use.
+- **Export movements to CSV:** read-only, for spreadsheets or other apps; complements backups.
+- **From the monthly summary to its movements:** choosing a category in Resumen opens Movimientos already filtered by that month and category.
+- **Quick entry keeps the Movimientos filters:** saving with `N` no longer resets them.
+- **Minor verifier advisories from v1.1:**
+  - Reject names whose normalized key is empty (only combining marks).
+  - Backup retention reports success when the new backup was made, even if deleting an old one fails.
+  - Run `foreign_key_check` on a backup before restoring it.
+- **Rename this specification** so it no longer reads as v1-only (title and file name, e.g. `docs/spec.md`). The rename happens in v1.3.
+- **Versions and GitHub releases:** version numbers in the app, a changelog, and the `.dmg` attached to each release.
+
+### v1.4 — MCP server
+
+Moved from v1.1, and after the v1.3 polish: it should come after data safety and the filters the agent will also use.
 
 - Built on the same core with the official Rust SDK `rmcp`.
 - Permissions: the agent can read, create, edit and delete.
 - Deleting movements and archiving accounts or categories always require human confirmation via MCP elicitation (spec 2025-06-18; `rmcp` feature `elicitation`).
 - If the client does not declare the elicitation capability, those actions are rejected; the user performs them in the app.
 
-### v1.4 — Planning
+### v1.5 — Planning
 
 - **Recurring movements:** the app proposes them and the user creates them (never created automatically).
 - **Budgets per category.**
 - **Trends over time and a yearly summary.**
+- **Dark mode** following the macOS appearance.
 
 ### v2 — Larger model changes
 
 - **Tags:** independent of categories; a movement can have zero or more tags. Totals per tag are a separate view and do not add up to the month total.
-- **Bank CSV import:** deceptively hard (per-bank formats, deduplication, categorization).
 - **Database encryption and app lock:** SQLCipher; see the "No login in v1" key decision.
 - **End-to-end tests of the app.**
+- **Bank CSV import**, later than the rest of v2: deceptively hard (per-bank formats, deduplication, categorization).
 
 ### Out of scope
 
@@ -193,4 +210,4 @@ Moved from v1.1: it should come after data safety and the filters the agent will
 
 None at the moment.
 
-Resolved: **MCP permissions** (read, create, edit and delete, with human confirmation for destructive actions) are decided in §8, v1.3.
+Resolved: **MCP permissions** (read, create, edit and delete, with human confirmation for destructive actions) are decided in §8, v1.4.
