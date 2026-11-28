@@ -539,12 +539,13 @@ mod tests {
     #[test]
     fn restoring_a_backup_from_an_older_schema_migrates_it() {
         let mut f = fixture();
-        // Turn a current backup into a v1 one: no unique-name indexes, version 1.
+        // Turn a current backup into a v1 one: no unique-name index or key column, version 1.
         f.db.create_account("Vieja", 7).unwrap();
         let path = f.folder.join("contaman-2026-03-01.db");
         f.db.create_backup(&f.folder, "2026-03-01").unwrap();
         let v1 = Connection::open(&path).unwrap();
-        v1.execute_batch("DROP INDEX accounts_name; DROP INDEX categories_name;")
+        v1.execute_batch("DROP INDEX accounts_name_key; DROP INDEX categories_name_key;
+             ALTER TABLE accounts DROP COLUMN name_key; ALTER TABLE categories DROP COLUMN name_key;")
             .unwrap();
         v1.pragma_update(None, "user_version", 1).unwrap();
         drop(v1);
@@ -573,7 +574,8 @@ mod tests {
         f.db.create_backup(&f.folder, "2026-03-01").unwrap();
         let v1 = Connection::open(&path).unwrap();
         v1.execute_batch(
-            "DROP INDEX accounts_name; DROP INDEX categories_name;
+            "DROP INDEX accounts_name_key; DROP INDEX categories_name_key;
+             ALTER TABLE accounts DROP COLUMN name_key; ALTER TABLE categories DROP COLUMN name_key;
              INSERT INTO accounts(name, opening_balance) VALUES ('actual', 2);",
         )
         .unwrap();

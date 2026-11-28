@@ -61,7 +61,7 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R3.** Multiple accounts are allowed; each has an opening balance.
 - **R4.** Accounts are never hard-deleted; they are archived. Archived accounts are hidden when creating new movements; their history is kept. Archived accounts can be unarchived (see R20).
 - **R20.** Archived accounts and categories can be unarchived (restored).
-- **R21.** Account names are unique, and category names are unique. Archived accounts and categories count, so unarchiving never creates a duplicate.
+- **R21.** Account names are unique, and category names are unique (across both kinds), ignoring letter case and accents: "Alimentación", "alimentacion" and "ALIMENTACIÓN" are the same name. The name is stored as typed. Archived accounts and categories count, so unarchiving never creates a duplicate.
 
 **Backups**
 
@@ -130,7 +130,7 @@ No further UI details are specified in v1.
 
 - **Automatic backups:** the app makes them by itself (no manual step) to a folder the user chooses (e.g. iCloud Drive or an external disk), so they survive a disk failure. Restore is a user action.
 - **Missing database tests:** foreign keys stay on after `transaction()`; a failing migration rolls back.
-- **Unique names ignoring accents:** today `NOCASE` folds ASCII only, so "Alimentación" and "Alimentacion" count as different (R21). Needs an index migration.
+- **Unique names ignoring accents:** `NOCASE` folded ASCII only, so "Alimentación" and "Alimentacion" counted as different (R21). Done with an index migration over a stored normalized key; existing duplicates are renamed with a " (2)" suffix.
 - **CI on GitHub Actions:** runs the repository checks (`pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`; `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`).
 
 ### v1.2 — Daily use
