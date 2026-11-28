@@ -21,7 +21,7 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - [x] T4 — S4 — writer — commit: c304890 (runtime check pending a GUI run)
 - [x] T5 — S5 — writer — commit: b93cdba (runtime check pending a GUI run)
 - [x] T6 — S6 — parent (image generation) + user choice — commit: b953f7e
-- [ ] T7 — S7 — writer (Risk: item 5, build and bundle configuration) — commit: b953f7e (dmg rebuild on the committed tree running)
+- [ ] T7 — S7 — writer (Risk: item 5, build and bundle configuration) — commit: b953f7e, 566df83 (runtime check pending Dani's install)
 
 ## Log
 
@@ -38,3 +38,4 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - **L11** T6/T7: source.png made transparent outside an 824px rounded rect (Swift/CoreGraphics, scratch deleted); `pnpm tauri icon` regenerated the set; android/ and ios/ removed by the parent (macOS-only). tauri.conf.json unchanged (targets all, identifier com.contaman.app). README Install section. Writer's dmg build failed first because T4/T5 test files were mid-edit (`pnpm build` passes now, parent re-ran) and the Finder styling AppleEvent timed out; with CI=true it produced target/release/bundle/dmg/contaman_0.1.0_aarch64.dmg (4.3 MiB). Commit b953f7e.
 - **L12** formatDate unified in src/shared/dates.ts (three identical copies removed, src/backups/format.ts deleted) with a unit test. Parent re-ran `pnpm test` (175 passed). Commit 19927d1.
 - **L13** T7 independent verifier: dmg contents, identifier com.contaman.app (same data dir as debug), transparent source.png, reproducible build PASS. Risk: bundle has only the linker ad-hoc signature, `codesign --verify --deep --strict` fails ("code has no resources but signature indicates they must be present"); fix: bundle.macOS.signingIdentity "-". README first-open text wrong for macOS 15+: Apple confirms Control-click no longer overrides Gatekeeper (support.apple.com/en-us/102445, support.apple.com/guide/mac-help/mh40617); use Privacy & Security → Open Anyway.
+- **L14** T7 fix: bundle.macOS.signingIdentity "-" (ad-hoc, Signature=adhoc, sealed resources); rebuilt dmg 4.26 MiB; parent re-ran `codesign --verify --deep --strict` on the mounted app: exit 0. spctl: rejected (unnotarized, expected). README step 4 rewritten for macOS 15+ with the Apple Support link. Commit 566df83.
