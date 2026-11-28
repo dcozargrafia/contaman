@@ -7,6 +7,7 @@ mod categories;
 mod common;
 mod database;
 mod movements;
+mod statement;
 mod summary;
 
 pub use accounts::Account;
@@ -16,6 +17,7 @@ pub use categories::{Category, CategoryKind};
 pub use common::Listing;
 pub use database::{Database, Error};
 pub use movements::{Movement, MovementData, MovementKind};
+pub use statement::{AccountStatement, StatementLine};
 pub use summary::{CategoryTotal, MonthlySummary};
 
 /// Name of the application, shared by every process that embeds the core.
