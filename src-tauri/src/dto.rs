@@ -236,6 +236,44 @@ impl From<core::AccountBalance> for AccountBalance {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StatementLine {
+    pub movement: Movement,
+    pub other_account_id: Option<i64>,
+    pub effect: i64,
+    pub balance: i64,
+}
+
+impl From<core::StatementLine> for StatementLine {
+    fn from(line: core::StatementLine) -> Self {
+        Self {
+            movement: line.movement.into(),
+            other_account_id: line.other_account_id,
+            effect: line.effect,
+            balance: line.balance,
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountStatement {
+    pub account_id: i64,
+    pub opening_balance: i64,
+    pub lines: Vec<StatementLine>,
+}
+
+impl From<core::AccountStatement> for AccountStatement {
+    fn from(statement: core::AccountStatement) -> Self {
+        Self {
+            account_id: statement.account_id,
+            opening_balance: statement.opening_balance,
+            lines: statement.lines.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CategoryTotal {
     pub category_id: i64,
     pub name: String,

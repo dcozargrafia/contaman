@@ -1,0 +1,11 @@
+.statement-opening {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+}
+
+.statement-back {
+  margin-bottom: 1rem;
+}
