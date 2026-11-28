@@ -21,7 +21,7 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - [ ] T4 — S4 — writer — commit: pending
 - [ ] T5 — S5 — writer — commit: pending
 - [ ] T6 — S6 — writer (Risk: item 1, index migration on existing data) — commit: pending
-- [ ] T7 — S7 — writer (Risk: item 5, CI) — commit: pending
+- [ ] T7 — S7 — writer (Risk: item 5, CI) — commit: 2caa775 (unverified until it runs on GitHub)
 
 ## Log
 
@@ -29,3 +29,4 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - **L2** (user, backup behaviour): "Al abrir, como mucho una por día (Recomendado)"; "Las últimas 7"; "Aviso fijo en la app hasta elegirla (Recomendado)"; "Elegís copia, confirmás y se guarda la actual (Recomendado)"
 - **L3** Decision (parent): the backup folder setting lives outside the database so restoring a backup cannot change where backups go; consistency via the SQLite online backup API, not a file copy.
 - **L4** T1 done: rules R22–R27 and the Copias view added to docs/spec-v1.md; format:check clean. Commit 6152ad8.
+- **L5** T7: workflow .github/workflows/ci.yml (jobs frontend, rust; empty dist for generate_context; pnpm 12, Node 24). Prettier parsed the YAML; cargo check -p contaman passes with empty dist. Not run on GitHub yet. Commit 2caa775.
