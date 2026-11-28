@@ -16,7 +16,7 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 ## Tasks
 
 - [x] T1 — S1 — writer (docs) — commit: 6152ad8
-- [ ] T2 — S2 — writer (Risk: item 1, restore replaces stored data) — commit: pending
+- [ ] T2 — S2 — writer (Risk: item 1, restore replaces stored data) — commit: 6332139 (independent verifier pending)
 - [ ] T3 — S3 — writer (Risk: items 2, 5, dialog plugin dependency and capability) — commit: pending
 - [ ] T4 — S4 — writer — commit: pending
 - [ ] T5 — S5 — writer — commit: pending
@@ -30,3 +30,5 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - **L3** Decision (parent): the backup folder setting lives outside the database so restoring a backup cannot change where backups go; consistency via the SQLite online backup API, not a file copy.
 - **L4** T1 done: rules R22–R27 and the Copias view added to docs/spec-v1.md; format:check clean. Commit 6152ad8.
 - **L5** T7: workflow .github/workflows/ci.yml (jobs frontend, rust; empty dist for generate_context; pnpm 12, Node 24). Prettier parsed the YAML; cargo check -p contaman passes with empty dist. Not run on GitHub yet. Commit 2caa775.
+- **L6** T7 independent verifier: PASS on apt packages, pnpm 12 + lockfile 9.0, empty dist (clippy on macOS), S7 commands/triggers/permissions. Advisory applied: pin runs-on ubuntu-24.04 (ubuntu-latest moves to 26.04). Still unverified until the first GitHub run.
+- **L7** T2: parent re-ran `cargo test -p contaman-core backups` (14 passed); writer reported fmt, clippy, cargo test (102 core + 15 app), pnpm typecheck/test clean. Decisions: names `contaman-YYYY-MM-DD[-N].db`; the pre-restore backup counts as that day's backup; restore never prunes (8 copies until the next daily_backup); list_backups is a free function. Known gaps: migration failing after the restore copy leaves old-schema data; only quick_check. Commit 6332139.
