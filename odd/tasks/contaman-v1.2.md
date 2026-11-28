@@ -17,7 +17,7 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 
 - [x] T1 — S1 — writer (docs) — commit: 0a75ef5
 - [x] T2 — S2 — writer — commit: 711317c
-- [ ] T3 — S3 — writer — commit: pending
+- [x] T3 — S3 — writer — commit: 6d7d674
 - [ ] T4 — S4 — writer — commit: pending
 - [ ] T5 — S5 — writer — commit: pending
 - [ ] T6 — S6 — parent (image generation) + user choice — commit: pending
@@ -32,3 +32,4 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - **L5** (user, on the first three generated icons: green ledger, gold coins, piggy bank): "Ninguno, generá otros"
 - **L6** T2: Database::account_statement (statement.rs; one SELECT with window SUM; lines date then id ascending; effect, other_account_id, running balance; last balance = account_balance; archived ok; unknown → NotFound). RED not observed (tests and code in one pass; first compiled run 6/7, the failure was a test expectation). Parent re-ran `cargo test -p contaman-core statement` (7 passed). Commit 711317c. AGENTS.md sentence pending.
 - **L7** (user, choosing from the second batch: wallet, scale, bars, receipt): "la cartera" — icon source `.pi/generated-images/contaman-icon-wallet.png` (terracotta wallet on a charcoal squircle, white background outside the squircle, so it needs transparent corners).
+- **L8** T3: filters.ts + MovementFilters.tsx; normalizeText in src/shared/text.ts (ñ distinct, decomposed ñ handled); month picker lists months with movements; category filter hides transfers/ajustes. RED 12 failing, GREEN 141. Parent re-ran `pnpm test`. Commit 6d7d674. AGENTS.md sentence pending.
