@@ -20,8 +20,8 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - [x] T3 — S3 — writer — commit: 6d7d674
 - [x] T4 — S4 — writer — commit: c304890 (runtime check pending a GUI run)
 - [x] T5 — S5 — writer — commit: b93cdba (runtime check pending a GUI run)
-- [ ] T6 — S6 — parent (image generation) + user choice — commit: pending
-- [ ] T7 — S7 — writer (Risk: item 5, build and bundle configuration) — commit: pending
+- [x] T6 — S6 — parent (image generation) + user choice — commit: b953f7e
+- [ ] T7 — S7 — writer (Risk: item 5, build and bundle configuration) — commit: b953f7e (dmg rebuild on the committed tree running)
 
 ## Log
 
@@ -35,3 +35,4 @@ Branch feat/v1.2, based on main 30c5a7f. Read until `## Log`; the Log holds the 
 - **L8** T3: filters.ts + MovementFilters.tsx; normalizeText in src/shared/text.ts (ñ distinct, decomposed ñ handled); month picker lists months with movements; category filter hides transfers/ajustes. RED 12 failing, GREEN 141. Parent re-ran `pnpm test`. Commit 6d7d674. AGENTS.md sentence pending.
 - **L9** T5: account_statement command + DTOs + contract fixture + accountStatement wrapper; AccountStatementView inside Cuentas (statementOf state, 'Extracto' on every row, archived included), styles in src/accounts/statement.css. RED observed (Rust compile, vitest 1/9 and 7/7), GREEN; writer: fmt, clippy, cargo test (34 app + 130 core), typecheck, lint, format clean; full pnpm test had 19 failures only in T4's in-progress QuickEntry.test.tsx. Parent re-ran `pnpm vitest run src/accounts src/api`. formatDate now copied a third time (follow-up). Commit b93cdba.
 - **L10** T4: App-level keydown listener, QuickEntryDialog over any view, lastAccountUsed (highest id gasto/ingreso/transfer origin; ajustes ignored; archived → none), Enter in select submits, hint 'N: nuevo gasto' in sidebar foot; after save App remounts the current view (Movimientos filters reset). RED 19 failing, GREEN 24/24. Parent re-ran `pnpm test`. Commit c304890.
+- **L11** T6/T7: source.png made transparent outside an 824px rounded rect (Swift/CoreGraphics, scratch deleted); `pnpm tauri icon` regenerated the set; android/ and ios/ removed by the parent (macOS-only). tauri.conf.json unchanged (targets all, identifier com.contaman.app). README Install section. Writer's dmg build failed first because T4/T5 test files were mid-edit (`pnpm build` passes now, parent re-ran) and the Finder styling AppleEvent timed out; with CI=true it produced target/release/bundle/dmg/contaman_0.1.0_aarch64.dmg (4.3 MiB). Commit b953f7e.
