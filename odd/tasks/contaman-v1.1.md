@@ -15,7 +15,7 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 
 ## Tasks
 
-- [ ] T1 — S1 — writer (docs) — commit: pending
+- [x] T1 — S1 — writer (docs) — commit: 6152ad8
 - [ ] T2 — S2 — writer (Risk: item 1, restore replaces stored data) — commit: pending
 - [ ] T3 — S3 — writer (Risk: items 2, 5, dialog plugin dependency and capability) — commit: pending
 - [ ] T4 — S4 — writer — commit: pending
@@ -28,3 +28,4 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - **L1** (user, accepting to open PR #2 and then start v1.1 with automatic backups): "dale"
 - **L2** (user, backup behaviour): "Al abrir, como mucho una por día (Recomendado)"; "Las últimas 7"; "Aviso fijo en la app hasta elegirla (Recomendado)"; "Elegís copia, confirmás y se guarda la actual (Recomendado)"
 - **L3** Decision (parent): the backup folder setting lives outside the database so restoring a backup cannot change where backups go; consistency via the SQLite online backup API, not a file copy.
+- **L4** T1 done: rules R22–R27 and the Copias view added to docs/spec-v1.md; format:check clean. Commit 6152ad8.
