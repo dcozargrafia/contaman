@@ -61,7 +61,7 @@ UI layer (T4 v1.1):
 - The fixed warning (R25) is a banner at the top of `main` on every view while the loaded status has `folder === null`, with "Ir a Copias"; it is not shown while the status loads. `backup_status` works after `startup_failed`, so the warning shows then too.
 - After a restore no remount is needed: only the current view is mounted, so every other view fetches fresh data when opened.
 - `codeMessage` in `src/shared/errors.ts` maps a bare code (used for `lastAutomatic.error` and `listError`, which are `{ code, message }` values, not thrown errors).
-- Not verified at runtime yet (needs a GUI run with the debug build: picker, restore, warning).
+- Verified at runtime: the Copias view (folder picker, restore, warning) was run in the Tauri window with the debug build.
 
 Structure:
 
