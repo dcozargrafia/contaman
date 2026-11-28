@@ -18,7 +18,7 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - [x] T1 — S1 — writer (docs) — commit: 6152ad8
 - [x] T2 — S2 — writer (Risk: item 1, restore replaces stored data) — commit: 6332139, 123e5f7
 - [x] T3 — S3 — writer (Risk: items 2, 5, dialog plugin dependency and capability) — commit: cc00e5b
-- [ ] T4 — S4 — writer — commit: pending
+- [ ] T4 — S4 — writer — commit: 47c6be5 (runtime check pending a GUI run)
 - [x] T5 — S5 — writer — commit: 176b8e9
 - [ ] T6 — S6 — writer (Risk: item 1, index migration on existing data) — commit: c47ceac (independent verifier pending)
 - [ ] T7 — S7 — writer (Risk: item 5, CI) — commit: 2caa775 (unverified until it runs on GitHub)
@@ -39,3 +39,5 @@ Branch feat/v1.1, based on docs/roadmap-v1x. Read until `## Log`; the Log holds 
 - **L12** T3: settings.json (backupFolder) in app_config_dir, atomic write; startup daily_backup never blocks (lastAutomatic failed); commands backup_status, choose_backup_folder (Rust-side tauri-plugin-dialog, no capability permission; makes today's backup at once, stores the folder only if it works), list_backups, restore_backup(fileName); new codes no_backup_folder, settings_io; chrono (clock only). Parent re-ran `pnpm test` (105 passed); writer reported fmt, clippy, cargo test (32 app + 105 core), typecheck, lint, format:check, tauri build clean. RED exception: settings.rs tests written with the code. Untested: native picker, local_today. Commit cc00e5b.
 - **L13** T6: name_key = NFD, strip combining marks, lowercase (crate unicode-normalization); migration 3 adds name_key, backfills, renames later duplicates " (2)", " (3)"…, replaces the NOCASE indexes with UNIQUE name_key indexes; SCHEMA_VERSION 3; categories unique across both kinds (unchanged scope). RED by stubbing accent stripping (9 failed), GREEN 115. Open: NFD folds ñ to n (año = ano). AGENTS.md sentence pending (T4 holds AGENTS.md). Commit c47ceac.
 - **L14** T3 independent verifier: PASS on security (dialog called from Rust only; plugin commands rejected by the ACL without a capability, source-read), dependencies (tauri 2.12.7, plugin-dialog 2.8.4, chrono clock only; plugin-fs pulled in, not registered), R22–R26 correctness and locking; clippy and tests clean in a clone. Low risks accepted: choosing a folder fails while startup_failed; concurrent choose_backup_folder interleaving. T3 closed.
+- **L15** (user, on ñ in name_key): "La ñ es distinta (Recomendado)" — ignore tildes and diaeresis, keep ñ distinct; T6 writer continued.
+- **L16** T4: Copias view (folder, choose/change, last automatic result, list newest first, restore with confirmation), banner on every view while no folder ("No hay carpeta para las copias de seguridad: contaman no hace copias hasta que elijas una."), status loaded once in App. Parent re-ran `pnpm test` (126 passed). Not run in the GUI yet. formatDate duplicated in src/backups/format.ts and MovementsView (follow-up). Commit 47c6be5.
