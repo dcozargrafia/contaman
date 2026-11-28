@@ -15,7 +15,18 @@ Tauri 2 + React + TypeScript + SQLite. Domain rules and data access live in a Ru
 - [v1 specification](docs/spec-v1.md) — source of truth for scope, domain model, and business rules.
 - [Roadmap](docs/spec-v1.md#8-roadmap)
 
-## Install and run
+## Install
+
+The app is not signed or notarized (no paid Apple Developer account), so macOS warns the first time you open it.
+
+1. Build the installer: `pnpm tauri build` (or `pnpm tauri build --bundles dmg` for the `.dmg` only). It needs the requirements listed below.
+2. The `.dmg` is created at `target/release/bundle/dmg/contaman_<version>_<arch>.dmg` (for example `contaman_0.1.0_aarch64.dmg`).
+3. Open the `.dmg` and drag contaman to the Applications folder.
+4. Open contaman from Applications. macOS says it cannot verify the app. To open it anyway, either right-click the app and choose Open, then confirm; or open System Settings → Privacy & Security, scroll to the message about contaman and click Open Anyway. You only need to do this once. (The exact wording and steps vary between macOS versions and were not verified on this one.)
+
+If the build stops with a Finder/AppleScript timeout while making the `.dmg`, run it with `CI=true` to skip the Finder window styling.
+
+## Run and develop
 
 Requirements: Rust (via rustup), Node 24, pnpm, and the [Tauri system prerequisites](https://tauri.app/start/prerequisites/).
 
