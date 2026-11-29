@@ -20,3 +20,4 @@ Branch chore/dev-data, worktree ../contaman-wt/dev-data.
 - **L3** (user, seed): "Sí, con datos de ejemplo (Recomendado)".
 - **L4** Independent verifier: guard gap — a not-yet-existing child of a symlink to the real folder passed the guard and could create files there (not delete). Fixed: resolve the deepest existing ancestor; refuse a contaman.db symlink into the real folder.
 - **L5** Verifier recheck of 2ffd1db: `..` in the missing part and relative paths from a cwd inside the real folder bypassed resolved(). User: "Regla simple y un último intento (Recomendado)": reject any `..` in --dir; make relative paths absolute with the current directory; then the existing component + symlink checks.
+- **L6** Final verifier recheck of d22bbc0: S2 met; every bypass probe refused and the temp "real" folder never changed. Advisory left as is: -wal/-shm symlinks into the real folder are not checked, but no write reached it (only the links were removed).
