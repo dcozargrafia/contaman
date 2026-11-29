@@ -18,7 +18,7 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 - [x] T1 — S1 — writer (docs) — commit: e6797eb
 - [x] T2 — S2 — writer (Risk: item 1, restore validation) — commit: 6fdd80a
 - [x] T3 — S3 — writer — commit: 3fb90b9
-- [ ] T4 — S4 — writer — commit: pending
+- [x] T4 — S4 — writer — commit: 002182a
 - [ ] T5 — S5 — writer (Risk: item 5, versioning and release workflow) — commit: pending
 - [ ] T6 — S6 — writer (Risk: items 2, 5, updater signing and permissions) — commit: pending
 - [ ] T7 — S7 — parent audit + Dani's go (Risk: item 2, publishing) — commit: none

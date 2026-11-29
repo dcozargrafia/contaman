@@ -181,3 +181,9 @@ it("forgets the Movimientos filters after leaving the view", async () => {
   expect(await screen.findByText("Cena con amigos")).toBeTruthy();
   expect((screen.getByLabelText("Tipo") as HTMLSelectElement).value).toBe("");
 });
+
+it("shows the app version in the sidebar", () => {
+  render(<App />);
+
+  expect(screen.getByText("contaman 1.3.0")).toBeTruthy();
+});

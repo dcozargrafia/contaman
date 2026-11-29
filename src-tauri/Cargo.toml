@@ -1,6 +1,6 @@
 [package]
 name = "contaman"
-version = "0.1.0"
+version = "1.3.0"
 description = "contaman desktop app"
 edition = "2024"
 

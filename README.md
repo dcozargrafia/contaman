@@ -51,6 +51,16 @@ cargo test --workspace
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these checks on every pull request and every push to `main`.
 
+## Versions and releases
+
+The version is in `package.json` (also read by `src-tauri/tauri.conf.json`), repeated in `src-tauri/Cargo.toml` and `crates/core/Cargo.toml`, and shown in the sidebar. [CHANGELOG.md](CHANGELOG.md) lists the changes of each version. To release: bump the version, update the changelog, merge to `main`, then push a tag:
+
+```sh
+git tag v1.3.0 && git push origin v1.3.0
+```
+
+`.github/workflows/release.yml` checks that the tag matches `package.json`, builds the `.dmg` on macOS and publishes it in a GitHub release with the changelog section as notes.
+
 ## Data
 
 The SQLite database is `contaman.db` in the app data directory of the OS (on macOS `~/Library/Application Support/com.contaman.app/`). It is created on first launch.

@@ -108,6 +108,8 @@ Use pnpm.
 
 CI (`.github/workflows/ci.yml`, GitHub Actions) runs all of these checks on every pull request and push to `main`: a `frontend` job (pnpm) and a `rust` job (Linux, Tauri system libraries, an empty `dist` folder because `frontendDist` must exist to compile `src-tauri`). Keep it in sync when the check commands change.
 
+Versions and releases (R45–R46): the version lives in `package.json` (source of truth; `tauri.conf.json` reads it with `"version": "../package.json"` and Vite injects it as `__APP_VERSION__`, shown in the sidebar foot). `src-tauri/Cargo.toml` and `crates/core/Cargo.toml` carry the same number by hand: bump all three, and `Cargo.lock` follows on build. `CHANGELOG.md` has one section per version. `.github/workflows/release.yml` runs on a pushed tag `v*` (or manually) on `macos-latest`: it fails if the tag differs from `package.json`, builds the `.dmg` with `CI=true pnpm tauri build --bundles dmg`, and creates the GitHub release with the CHANGELOG section as notes. It is the only workflow with `contents: write`. Release procedure: bump the version, update `CHANGELOG.md` (replace "Unreleased" with the date), merge to `main`, then `git tag v1.3.0 && git push origin v1.3.0`. The workflow cannot be run locally.
+
 Rust needs `. "$HOME/.cargo/env"` if cargo is not on PATH. typescript is pinned to 6.x because typescript-eslint does not support 7 yet.
 
 ## Keeping this file current

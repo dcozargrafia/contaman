@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+# Only this workflow writes to the repository: it creates the GitHub release.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      # The tag is the release name; it must match the version the app declares.
+      - name: Check the tag matches the package.json version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ] || [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "Run this workflow on the tag v${version} (ref: ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})." >&2
+            exit 1
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - run: pnpm install --frozen-lockfile
+
+      # CI=true skips the Finder window styling step of the .dmg, which needs a GUI session.
+      - name: Build the .dmg
+        run: pnpm tauri build --bundles dmg
+        env:
+          CI: "true"
+
+      # Release notes: the CHANGELOG section of this version.
+      - name: Extract the CHANGELOG section
+        run: |
+          awk -v v="${VERSION}" '
+            /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "No CHANGELOG section for ${VERSION}." >&2
+            exit 1
+          fi
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: target/release/bundle/dmg/*.dmg

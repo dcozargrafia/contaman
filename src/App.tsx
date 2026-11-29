@@ -125,6 +125,7 @@ export default function App() {
         <div className="foot">
           <div>Datos locales · EUR</div>
           <div>N: nuevo gasto</div>
+          <div>contaman {__APP_VERSION__}</div>
         </div>
       </nav>
       <main>
