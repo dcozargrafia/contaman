@@ -4,6 +4,8 @@ All notable changes to contaman are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-29
+
 ### Added
 
 - Inicio is the first item of the sidebar and the view the app opens on: quick actions for a new gasto, ingreso or transferencia and for the movements of the current month, today's date, and a status panel with the update notice and the backup status. It shows no balances, and a quick action confirms the save without the amount (R49–R53).
