@@ -7,7 +7,7 @@ It tracks account balances and monthly spending/income per category for a single
 
 ## Source of truth
 
-[docs/spec-v1.md](docs/spec-v1.md) is the source of truth. Business rules are referenced by ID (R1…R20).
+[docs/spec.md](docs/spec.md) is the source of truth. Business rules are referenced by ID (R1…R20).
 Do not invent requirements; if the spec is silent or wrong, ask and update the spec.
 
 ## Invariants — never break

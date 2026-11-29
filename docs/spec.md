@@ -1,4 +1,4 @@
-# contaman — v1 Specification
+# contaman — Specification
 
 ## 1. Overview
 
@@ -110,7 +110,7 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 
 - **R32.** The movements list can be filtered by month, account, category, type and text, all at once. A movement is shown only if it matches every filter that is set (AND); a filter that is not set matches everything.
 - **R33.** Filter semantics: _month_ matches the movements whose date is in that calendar month; _account_ matches a movement that touches that account, so a `transferencia` matches by either its origin or its destination; _category_ matches the movements with that category, so `transferencia` and `ajuste` never match while a category is set; _type_ matches one of `gasto`, `ingreso`, `transferencia`, `ajuste`; _text_ matches the movements whose note contains the text, ignoring letter case and accents as in R21 (a movement without a note never matches a text).
-- **R34.** Filters are only a way of viewing the list: they never change or delete data. They are forgotten when the user leaves the movements view; the next time it opens, no filter is set.
+- **R34.** Filters are only a way of viewing the list: they never change or delete data. They are forgotten when the user leaves the movements view; the next time it opens, no filter is set. (Since v1.3, saving a movement with the `N` quick entry does not count as leaving the view, see R44; R43 opens the view with a month and a category already set.)
 
 **Quick entry**
 
@@ -118,14 +118,44 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R36.** The `N` key does nothing while a dialog is open or a text field has the focus, so typing the letter never opens the form.
 - **R37.** The last account used is the account of the most recently created `gasto` or `ingreso`, or the origin account of the most recently created `transferencia`, whichever was created last (`ajuste` does not count). If there is none, or that account is archived (R4), no account is preselected.
 
+**Name validation (v1.3)**
+
+- **R38.** A name whose normalized key (R21) is empty is rejected, for accounts and for categories. This happens when the name has only combining marks (accents without a base letter), so it would look empty and every such name would collide.
+
+**Backups, advisories (v1.3)**
+
+- **R39.** Backup retention (R24) reports success when the new backup was made, even if deleting an old backup fails. The failed deletion does not turn the backup into an error.
+- **R40.** Before restoring a backup (R26), the app checks it with SQLite `foreign_key_check`. A backup that fails the check is rejected and the current database is not replaced.
+
+**Export to CSV (v1.3)**
+
+- **R41.** The user can export to a CSV file the movements that the Movimientos view shows at that moment, with the filters of R32–R33 applied (no filter set: all movements), in the same order as the list. The export is read-only: it never changes data.
+- **R42.** The CSV is made for Spanish spreadsheets (Excel, Numbers): the separator is `;`, amounts have a decimal comma and no thousands separator (for example `12,50`), and the file is UTF-8 so accents and "ñ" open correctly.
+
+**Summary to movements (v1.3)**
+
+- **R43.** Choosing a category in the monthly summary opens Movimientos with the month filter set to the month shown and the category filter set to that category (R32–R33). The user can then change or clear the filters as usual.
+- **R44.** Saving a movement with the `N` quick entry (R35) keeps the filters currently set in Movimientos. Leaving the view still forgets them (R34).
+
+**Versions and releases (v1.3)**
+
+- **R45.** The app has a version number, 1.3.0 for this release, shown in the UI.
+- **R46.** Each version has an entry in a changelog and a GitHub release with the `.dmg` attached, built by CI.
+
+**Automatic updates (v1.3)**
+
+- **R47.** When the app starts, it checks GitHub Releases for a version newer than the running one. If there is one, it shows a notice with the choices "Actualizar ahora" and "Más tarde". If there is none, or the check fails, the app works as usual and shows no error that blocks it.
+- **R48.** The app never installs an update by itself: it installs only after the user chooses "Actualizar ahora". Updates are signed with the project's own key pair; the app installs only an update whose signature verifies. The private key is never in the repository.
+
 ## 5. Screens / views (functional level)
 
 - **Accounts view:** list of accounts with their current balances; create, edit, archive, and unarchive accounts. Account editing is confirmed.
 - **Categories management:** create, edit, archive, and unarchive categories.
-- **Movements list:** list of movements with create, edit, and delete. Since v1.2 it also has the filters of R32–R34 (month, account, category, type and text, combinable, reset when leaving the view) and the `N` quick entry of R35–R37.
-- **Monthly summary:** summary for a selected month as described in R13–R15.
+- **Movements list:** list of movements with create, edit, and delete. Since v1.2 it also has the filters of R32–R34 (month, account, category, type and text, combinable, reset when leaving the view) and the `N` quick entry of R35–R37. Since v1.3 it also has a button to export what it shows to CSV (R41–R42), it can open already filtered by month and category from the summary (R43), and saving with `N` keeps its filters (R44).
+- **Monthly summary:** summary for a selected month as described in R13–R15. Since v1.3, choosing a category opens Movimientos filtered by that month and category (R43).
 - **Account statement (v1.2):** opened from the accounts view for one account, active or archived. It shows the account's name and the lines of R28–R31: date, type, the other account for a transfer, the concepto (the movement note), the amount with its sign and the balance after the line, starting from the opening balance. The user can go back to the accounts view.
 - **Copias (backups) view:** choose the backup folder, see the available backups, and restore one after confirming (R23, R26). While no folder is chosen, the fixed warning of R25 is visible in the app.
+- **Version and updates (v1.3):** the app version is visible in the UI (R45). On start, when a newer version exists, a notice offers "Actualizar ahora" or "Más tarde" (R47–R48).
 
 No further UI details are specified in v1.
 
@@ -167,6 +197,8 @@ Shipped. Merged in PR #4.
 - **Packaging:** installable macOS app (.dmg, icon), unsigned (macOS warns on first open; no paid Apple Developer account).
 
 ### v1.3 — Polish
+
+In progress (branch `feat/v1.3`). Rules R38–R48.
 
 - **Export movements to CSV:** read-only, for spreadsheets or other apps; complements backups.
 - **From the monthly summary to its movements:** choosing a category in Resumen opens Movimientos already filtered by that month and category.

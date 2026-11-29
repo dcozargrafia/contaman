@@ -12,8 +12,8 @@ Tauri 2 + React + TypeScript + SQLite. Domain rules and data access live in a Ru
 
 ## Documentation
 
-- [v1 specification](docs/spec-v1.md) — source of truth for scope, domain model, and business rules.
-- [Roadmap](docs/spec-v1.md#8-roadmap)
+- [Specification](docs/spec.md) — source of truth for scope, domain model, and business rules.
+- [Roadmap](docs/spec.md#8-roadmap)
 
 ## Install
 
