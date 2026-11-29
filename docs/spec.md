@@ -198,7 +198,7 @@ Shipped. Merged in PR #4.
 
 ### v1.3 — Polish
 
-In progress (branch `feat/v1.3`). Rules R38–R48.
+Shipped. Merged in PR #7. Rules R38–R48.
 
 - **Export movements to CSV:** read-only, for spreadsheets or other apps; complements backups.
 - **From the monthly summary to its movements:** choosing a category in Resumen opens Movimientos already filtered by that month and category.
