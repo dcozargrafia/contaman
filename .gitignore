@@ -17,3 +17,9 @@ target/
 
 # Local CodeGraph index
 .codegraph/
+
+# Local agent tooling state
+.pi/
+
+# Local design-canvas state, written by the canvas and never shared
+design/*/handoffs.json

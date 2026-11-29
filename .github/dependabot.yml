@@ -1,0 +1,56 @@
+# Dependabot version updates: keeps the SHA-pinned actions and the pnpm/Cargo dependencies
+# current through pull requests, which CI (`.github/workflows/ci.yml`) and the main ruleset
+# validate before merging. Minor and patch updates arrive as a single pull request per
+# ecosystem instead of one per dependency; a major update still gets its own pull request
+# because it can break the build.
+version: 2
+updates:
+  # Actions are pinned to a full commit SHA with the release as a comment (AGENTS.md, CI
+  # section). Dependabot moves the SHA and keeps that comment in step, so the pin stays
+  # readable.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # pnpm: the npm ecosystem reads `package.json` and `pnpm-lock.yaml`.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      npm:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # The Cargo workspace root; `crates/core` and `src-tauri` are its members.
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      cargo:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
