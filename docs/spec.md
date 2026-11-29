@@ -181,6 +181,7 @@ No further UI details are specified in v1.
 - Domain rules and data access live in a core layer independent of the React UI, so the v1.4 MCP process can reuse it.
 - Two processes are expected to use the same SQLite file later: use WAL mode and transactions.
 - The core layer is a Rust crate (working name `core`) using `rusqlite`; the Tauri app exposes it to the React UI through typed Tauri commands, and the v1.4 MCP server will be a separate Rust binary reusing the same crate.
+- **Database driver (rusqlite 0.43):** the crate uses `rusqlite` with `bundled` (SQLite compiled into the binary, 3.54.1), `backup` and `fallible_uint`. Since 0.43, `ToSql`/`FromSql` for `usize` and `u64` exist only behind `fallible_uint`, and the migration runner reads and writes `user_version` as `usize`, so the feature is required. It restores the behaviour before 0.43: a value that does not fit in `i64` is a conversion error, never a silent wrap. Nothing else changes: WAL, foreign keys, the busy timeout, the migrations, the online backup and the pre-migration copy behave as before, and the schema and the on-disk format are unchanged.
 
 - **Packaging (v1.2):** the app is built as an unsigned macOS `.dmg` with the app icon (`pnpm tauri build`). It is not signed or notarized, so macOS warns the first time it is opened and the user has to allow it explicitly. There is no paid Apple Developer account. This is a distribution matter with no business rule.
 

@@ -261,7 +261,7 @@ impl Database {
 #[cfg(test)]
 mod tests {
     use crate::{Database, Error, list_backups};
-    use rusqlite::Connection;
+    use rusqlite::{Connection, OpenFlags};
     use std::fs;
     use std::path::Path;
     use tempfile::TempDir;
@@ -311,6 +311,33 @@ mod tests {
         assert_eq!(info.date, "2026-03-05");
         let copy = Database::open(f.folder.join(&info.file_name)).unwrap();
         assert_eq!(account_names(&copy), ["Cuenta"]);
+    }
+
+    /// R27: a backup is one self-contained file in `DELETE` journal mode, so syncing or moving
+    /// it needs no `-wal`/`-shm` beside it. Only implicit before, and the copy is the part the
+    /// SQLite driver bump could silently change.
+    #[test]
+    fn a_backup_is_a_single_file_without_sidecars() {
+        let mut f = fixture();
+        f.db.create_account("Cuenta", 1000).unwrap();
+
+        let info = f.db.create_backup(&f.folder, "2026-03-05").unwrap();
+
+        let mut entries: Vec<String> = fs::read_dir(&f.folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        entries.sort();
+        assert_eq!(entries, std::slice::from_ref(&info.file_name));
+        let copy = Connection::open_with_flags(
+            f.folder.join(&info.file_name),
+            OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        let mode: String = copy
+            .pragma_query_value(None, "journal_mode", |row| row.get(0))
+            .unwrap();
+        assert_eq!(mode, "delete");
     }
 
     #[test]
