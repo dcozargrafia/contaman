@@ -93,11 +93,10 @@ jobs:
       # minisign one written by the CLI: `-w` is the private key file and the CLI writes the
       # public key next to it as `<key>.pub`; `plugins > updater > pubkey` is that file's
       # content base64-encoded (the CLI refuses a build whose signing key does not match it, so
-      # this override also makes the dry run check the pair). The key content and the pubkey
-      # override are passed to the build through step outputs, never through GITHUB_ENV.
+      # this override also makes the dry run check the pair). Both files stay in RUNNER_TEMP for
+      # the build step, which takes their paths.
       - name: Generate a throwaway signing key
         if: env.DRY_RUN == 'true'
-        id: throwaway-key
         run: |
           key="$RUNNER_TEMP/contaman-dry-run.key"
           pnpm tauri signer generate --ci -p '' -w "$key"
@@ -114,12 +113,6 @@ jobs:
               `${JSON.stringify(config, null, 2)}\n`,
             );
           ' "$pubkey"
-          {
-            echo "key<<KEY_EOF"
-            cat "$key"
-            echo "KEY_EOF"
-            echo "config_arg=--config $RUNNER_TEMP/dry-run.conf.json"
-          } >> "$GITHUB_OUTPUT"
 
       # Builds the .dmg and, because `createUpdaterArtifacts` is on, the signed updater
       # package (.app.tar.gz + .sig; it needs the `app` bundle). CI=true skips the Finder window
@@ -128,13 +121,14 @@ jobs:
       # The key and its password are in this step's `env` only (never in GITHUB_ENV, so no
       # later step sees them), and each expression picks the repository value only when
       # DRY_RUN is false: a pull request always gets the throwaway key, even from a branch of
-      # this repository, where the secrets do exist.
+      # this repository, where the secrets do exist. For `build`, the CLI takes
+      # TAURI_SIGNING_PRIVATE_KEY as the key content or as a path to the key file.
       - name: Build the .dmg and the signed update package
         run: pnpm tauri build --bundles app,dmg ${TAURI_BUILD_CONFIG:-}
         env:
           CI: "true"
-          TAURI_BUILD_CONFIG: ${{ env.DRY_RUN != 'true' && '' || steps.throwaway-key.outputs.config_arg }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ env.DRY_RUN != 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || steps.throwaway-key.outputs.key }}
+          TAURI_BUILD_CONFIG: ${{ env.DRY_RUN != 'true' && '' || format('--config {0}/dry-run.conf.json', runner.temp) }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ env.DRY_RUN != 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || format('{0}/contaman-dry-run.key', runner.temp) }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.DRY_RUN != 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
 
       # latest.json is the manifest the app reads (tauri.conf.json `plugins.updater`). It is
