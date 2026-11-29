@@ -9,9 +9,10 @@ Branch feat/backup-before-migrate, stacked on feat/inicio (PR #9) because both a
 
 ## Tasks
 
-- [ ] T1 — S1 — writer (Risk: item 1, data safety on startup and migrations) — commit: pending
+- [x] T1 — S1 — writer (Risk: item 1, data safety on startup and migrations) — commit: 5502ef7
 
 ## Log
 
 - **L1** (user, 2026-11-29, backlog choice): "todas del 1 al 5" — item 2 was "Copia de seguridad antes de migrar".
 - **L2** (user, start): "dale" — after the proposal to start with the backup before migrating.
+- **L3** T1 verified (independent verifier, commit 5502ef7): R54–R57 met. Copies go next to contaman.db as contaman-premigration-v<from>-to-v<to>-YYYY-MM-DD[-N].db, 3 newest kept. Advisories for later: retention orders by the date in the name (a clock set back could prune the copy just made); a regression test for a database whose last rows are only in the -wal sidecar.
