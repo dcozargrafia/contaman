@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/dcozargrafia/contaman/blob/main/CONTRIBUTING.md
+    about: How to report a bug, propose a change or open a pull request.
+  - name: Report a security vulnerability
+    url: https://github.com/dcozargrafia/contaman/security/policy
+    about: Report vulnerabilities privately; never in a public issue.

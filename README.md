@@ -14,6 +14,8 @@ Tauri 2 + React + TypeScript + SQLite. Domain rules and data access live in a Ru
 
 - [Specification](docs/spec.md) — source of truth for scope, domain model, and business rules.
 - [Roadmap](docs/spec.md#8-roadmap)
+- [Contributing](CONTRIBUTING.md) — how to report a bug, propose a change or open a pull request.
+- [Security policy](SECURITY.md) — how to report a vulnerability privately.
 
 ## Install
 
@@ -51,7 +53,7 @@ cargo test --workspace
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these checks on every pull request and every push to `main`.
 
-To report a bug or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
+To report a bug or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security vulnerability, do not open an issue: follow [SECURITY.md](SECURITY.md).
 
 ## Versions and releases
 

@@ -1,0 +1,34 @@
+name: Feature request
+description: Propose a change or a new capability for contaman.
+title: "feat: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        contaman is a small personal project with a written specification ([docs/spec.md](https://github.com/dcozargrafia/contaman/blob/main/docs/spec.md)), which is the source of truth. A request is easier to accept when it fits that model. Please do not paste personal data or real amounts.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you cannot do today, or what is awkward, and in which situation.
+      placeholder: When I ..., I have to ..., because ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: How contaman could solve it. A rough sketch is enough; the specification decides the details.
+    validations:
+      required: true
+
+  - type: input
+    id: spec-rule
+    attributes:
+      label: Spec rule, if you know it
+      description: Rules are referenced by ID (R1, R2, …). Leave it empty if you are not sure, and write "new" if the request needs a rule that does not exist yet.
+      placeholder: R13
