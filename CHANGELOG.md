@@ -2,6 +2,21 @@
 
 All notable changes to contaman are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Inicio is the first item of the sidebar and the view the app opens on: quick actions for a new gasto, ingreso or transferencia and for the movements of the current month, today's date, and a status panel with the update notice and the backup status. It shows no balances, and a quick action confirms the save without the amount (R49–R53).
+- The database is copied next to itself before a new version migrates it, and the 3 newest copies are kept (R54–R57).
+- `pnpm dev:app` runs a development build with its own data directory and window title, and `pnpm dev:seed` fills that data with sample accounts, categories and movements.
+- Issue forms, a pull request template and a security policy for contributors.
+
+### Changed
+
+- `pnpm release:prepare X.Y.Z` sets the version in `package.json`, both `Cargo.toml` files and `Cargo.lock`, and moves the `Unreleased` entries of this file into the new version's section.
+- CI checks that the three files that hold the app version agree, and runs a release build without publishing on the pull requests that touch the release workflow.
+- Dependabot keeps the SHA-pinned GitHub Actions and the pnpm and Cargo dependencies current.
+
 ## [1.3.0] - 2026-11-29
 
 ### Added
