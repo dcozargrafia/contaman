@@ -1,9 +1,28 @@
 name: Release
 
+# Two ways in:
+#  - a pushed tag `v*` (or a manual run on one) publishes a release: it signs the update
+#    package with the repository's key and the `publish` job creates the GitHub release;
+#  - a pull request that touches the pipeline calls this workflow through
+#    `.github/workflows/release-dry-run.yml` and runs the same build, staging, latest.json and
+#    artifact steps without the repository key and without publishing. Only the steps marked
+#    DRY_RUN differ.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      dry_run:
+        description: "Build the release without publishing and without the repository signing key."
+        type: boolean
+        default: false
+
+# "true" for the reusable call from a pull request (it passes `dry_run: true`), "false" for a
+# release. Read as a string so no expression type coercion decides whether a step runs
+# (null == false is true in expressions).
+env:
+  DRY_RUN: ${{ (github.event_name == 'pull_request' || inputs.dry_run) && 'true' || 'false' }}
 
 # No job gets write access by default: `build` only reads the repository, and only `publish`
 # (which runs none of the repository's code) writes, to create the GitHub release.
@@ -31,15 +50,22 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      # The tag is the release name; it must match the version the app declares.
+      # The tag is the release name; it must match the version the app declares. DRY_RUN: a
+      # dry run has no tag, it releases the version the pull request carries.
       - name: Check the tag matches the package.json version
+        if: env.DRY_RUN != 'true'
         run: |
           version="$(node -p "require('./package.json').version")"
           if [ "${GITHUB_REF_TYPE}" != "tag" ] || [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
             echo "Run this workflow on the tag v${version} (ref: ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})." >&2
             exit 1
           fi
-          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      # package.json is the single source of the version; CI refuses a pull request where the
+      # two Cargo.toml files disagree with it.
+      - name: Read the version
+        run: |
+          echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
       # Release notes: the CHANGELOG section of this version. Also the notes of the update.
       - name: Extract the CHANGELOG section
@@ -55,16 +81,54 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The release signs with the repository secrets. They are read in this step's `env` only
+      # (never interpolated into the script) and handed to the build through GITHUB_ENV, so the
+      # shared build step reads no secret and a dry run has no secret to read.
+      - name: Load the repository signing key
+        if: env.DRY_RUN != 'true'
+        env:
+          SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$SIGNING_KEY" > "$RUNNER_TEMP/contaman-updater.key"
+          printf 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD=%s\n' "$SIGNING_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      # DRY_RUN: a pull request (Dependabot's or a fork's in particular) has no access to the
+      # repository secrets, so the dry run signs with a throwaway key generated here and points
+      # the build at its public key. latest.json still carries a real signature, so the whole
+      # update pipeline is exercised without the maintainer's key.
+      - name: Generate a throwaway signing key
+        if: env.DRY_RUN == 'true'
+        run: |
+          key="$RUNNER_TEMP/contaman-updater.key"
+          pnpm tauri signer generate --ci -p '' -w "$key"
+          if [ ! -f "$key.pub" ]; then
+            echo "tauri signer generate wrote no public key at $key.pub." >&2
+            exit 1
+          fi
+          # `plugins > updater > pubkey` is the base64 of the whole .pub file.
+          pubkey="$(base64 < "$key.pub" | tr -d '\n')"
+          node -e '
+            const fs = require("node:fs");
+            const config = { plugins: { updater: { pubkey: process.argv[1] } } };
+            fs.writeFileSync(
+              `${process.env.RUNNER_TEMP}/dry-run.conf.json`,
+              `${JSON.stringify(config, null, 2)}\n`,
+            );
+          ' "$pubkey"
+          printf 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD=\n' >> "$GITHUB_ENV"
+          printf 'TAURI_CONFIG_ARGS=--config %s\n' "$RUNNER_TEMP/dry-run.conf.json" >> "$GITHUB_ENV"
+
       # Builds the .dmg and, because `createUpdaterArtifacts` is on, the signed updater
-      # package (.app.tar.gz + .sig; it needs the `app` bundle). The signing key is in the
-      # environment of this step only. CI=true skips the Finder window styling step of the
-      # .dmg, which needs a GUI session.
+      # package (.app.tar.gz + .sig; it needs the `app` bundle). The signing key path and its
+      # password come from the steps above; TAURI_CONFIG_ARGS is empty on a release and points
+      # at the throwaway pubkey in a dry run. CI=true skips the Finder window styling step of
+      # the .dmg, which needs a GUI session.
       - name: Build the .dmg and the signed update package
-        run: pnpm tauri build --bundles app,dmg
+        run: pnpm tauri build --bundles app,dmg ${TAURI_CONFIG_ARGS:-}
         env:
           CI: "true"
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ runner.temp }}/contaman-updater.key
 
       # latest.json is the manifest the app reads (tauri.conf.json `plugins.updater`). It is
       # written here rather than by tauri-action to avoid one more third-party action that
@@ -107,11 +171,15 @@ jobs:
           path: release/
           if-no-files-found: error
 
-  # The only job with write access. It runs no repository code and holds no signing key: it
-  # only publishes what `build` produced.
+  # The only job that writes. It runs no repository code and holds no signing key: it only
+  # publishes what `build` produced. A dry run still downloads the artifact, so the pinned
+  # download-artifact action is exercised, and skips only the release itself.
   publish:
     needs: build
+    if: github.event_name != 'pull_request' && !inputs.dry_run
     runs-on: ubuntu-latest
+    # A reusable call from a pull request cannot exceed the caller's `contents: read`, so this
+    # grant is inert in a dry run and nothing here publishes.
     permissions:
       contents: write
     steps:
@@ -119,7 +187,21 @@ jobs:
         with:
           name: release
           path: release
+      # Same shape as the manifest the app fetches: a wrong key or a missing signature fails
+      # the release (or the dry run) before any tag is published.
+      - name: Check the downloaded release files
+        run: |
+          ls -l release
+          node -e '
+            const manifest = require("./release/latest.json");
+            const platform = manifest.platforms?.["darwin-aarch64"];
+            if (!platform?.url || !platform.signature) {
+              throw new Error("latest.json has no darwin-aarch64 url and signature.");
+            }
+            console.log(`latest.json: ${manifest.version} -> ${platform.url}`);
+          '
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        if: env.DRY_RUN != 'true'
         with:
           name: ${{ github.ref_name }}
           body_path: release/release-notes.md

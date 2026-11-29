@@ -18,7 +18,7 @@ Please do not paste personal data or real amounts; use made-up account names and
 2. Make the change. Use `pnpm`, not npm.
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/), like the existing history (`feat(ui): …`, `fix(core): …`, `docs: …`).
 4. Open a pull request against `main` and fill in `.github/pull_request_template.md`: what and why, the spec rules touched, how you tested it, and its checklist.
-5. If the change is visible to the user, add one line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md). The release procedure moves those lines into the section of the new version.
+5. If the change is visible to the user, add one line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md). The release procedure (`pnpm release:prepare`, see [Releasing (maintainers)](#releasing-maintainers)) moves those lines into the section of the new version.
 
 ## Development data
 
@@ -54,6 +54,18 @@ See the [README](README.md#run-and-develop) for the requirements.
 ## Report a security vulnerability
 
 Do not open a public issue for a security problem. Report it privately through GitHub private vulnerability reporting: the **Security** tab of the repository, then **Report a vulnerability**. See [SECURITY.md](SECURITY.md) for what to include and what to expect.
+
+## Releasing (maintainers)
+
+1. `pnpm release:prepare X.Y.Z` sets the version in `package.json`, `src-tauri/Cargo.toml`, `crates/core/Cargo.toml` and `Cargo.lock`, and turns `Unreleased` in [CHANGELOG.md](CHANGELOG.md) into `## [X.Y.Z] - <today>`, opening a new empty `Unreleased` above it. It refuses a version that is not greater than the current one and an empty `Unreleased` section, and runs no git command; it prints the steps that are left.
+2. Read the new changelog section, open the pull request and merge it to `main`.
+3. Tag the merge commit and push the tag; the release workflow does the rest.
+
+```sh
+git tag v1.4.0 && git push origin v1.4.0
+```
+
+`pnpm release:check` fails when the three files that carry the version disagree, and CI runs it on every pull request. A pull request that touches the release workflow, the version files or one of the lockfiles also runs the release build on macOS without publishing (`.github/workflows/release-dry-run.yml`), signing with a key generated in the job, so a pipeline broken by a dependency or an action bump is caught before the tag instead of by it.
 
 ## Building a local `.dmg`
 
