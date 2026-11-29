@@ -51,6 +51,8 @@ cargo test --workspace
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these checks on every pull request and every push to `main`.
 
+To report a bug or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Versions and releases
 
 The version is in `package.json` (also read by `src-tauri/tauri.conf.json`), repeated in `src-tauri/Cargo.toml` and `crates/core/Cargo.toml`, and shown in the sidebar. [CHANGELOG.md](CHANGELOG.md) lists the changes of each version. To release: bump the version, update the changelog, merge to `main`, then push a tag:
@@ -76,3 +78,7 @@ The SQLite database is `contaman.db` in the app data directory of the OS (on mac
 - `crates/core` — `contaman-core`: domain rules and data access (SQLite via `rusqlite`), no dependency on Tauri or React.
 - `src-tauri` — Tauri app crate; depends on `contaman-core`. Holds the typed commands, the backup folder setting (`settings.json` in the app config directory), the error codes and the strict Content Security Policy (`tauri.conf.json`).
 - `src` — React + TypeScript frontend (Vite). `src/api` wraps every Tauri command with TypeScript types; the UI only talks to the core through it.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

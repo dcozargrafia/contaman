@@ -125,3 +125,5 @@ Rust needs `. "$HOME/.cargo/env"` if cargo is not on PATH. typescript is pinned 
 ## Keeping this file current
 
 Update AGENTS.md and README.md in the same change whenever the stack, commands, structure, or rules change.
+
+The project is MIT licensed (`LICENSE`); `CONTRIBUTING.md` explains how to report bugs and propose changes.

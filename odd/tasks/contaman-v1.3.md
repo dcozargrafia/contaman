@@ -32,3 +32,5 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 - **L5** Slice boundary: feat/v1.3 passed ~400 authored lines at 3fb90b9 (T1–T3); T4 onwards starts the next review slice.
 - **L6** (user, signing key): "vale ya la he generado" — Dani generated the updater key pair with `pnpm tauri signer generate -w ~/.tauri/contaman.key`; the public key goes in tauri.conf.json, the private key and its password only in the GitHub secrets TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
 - **L7** Native review of T5 (approved) advisories folded into T6: R1-001 pin third-party actions to full commit SHAs; R1-002 checkout with persist-credentials: false and build steps without write permission (separate publish job or job-level permissions); R2-001/R3-001 the sidebar version test must derive the expected version from package.json instead of hardcoding 1.3.0.
+- **L8** (user): "1. sí" to adding a LICENSE; "2. no, eso no es necesario" to changing the commit email; "Pretendemos hacer este proyecto colaborativo, pero no sé muy bien cómo funciona eso".
+- **L9** (user, license choice): "MIT"
