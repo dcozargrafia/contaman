@@ -1,31 +1,38 @@
 name: Release
 
-# Two ways in:
-#  - a pushed tag `v*` (or a manual run on one) publishes a release: it signs the update
-#    package with the repository's key and the `publish` job creates the GitHub release;
-#  - a pull request that touches the pipeline calls this workflow through
-#    `.github/workflows/release-dry-run.yml` and runs the same build, staging, latest.json and
-#    artifact steps without the repository key and without publishing. Only the steps marked
-#    DRY_RUN differ.
+# One workflow, two modes, chosen by the event.
+#
+#  - A pushed tag `v*` (or a manual run on that tag) releases: it checks the tag against
+#    package.json, signs with the repository key and `publish` creates the GitHub release.
+#  - A pull request that touches the pipeline runs the very same build, staging, latest.json,
+#    upload and download steps, signing with a throwaway key, and publishes nothing. So a
+#    Dependabot bump of a pinned action, or a change here, is exercised before the tag instead
+#    of by it.
+#
+# The mode is the `DRY_RUN` env below; every `if:` compares it as a string.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-  workflow_call:
-    inputs:
-      dry_run:
-        description: "Build the release without publishing and without the repository signing key."
-        type: boolean
-        default: false
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - package.json
+      - pnpm-lock.yaml
+      - Cargo.toml
+      - Cargo.lock
+      - src-tauri/Cargo.toml
+      - crates/core/Cargo.toml
+      - src-tauri/tauri.conf.json
 
-# "true" for the reusable call from a pull request (it passes `dry_run: true`), "false" for a
-# release. Read as a string so no expression type coercion decides whether a step runs
-# (null == false is true in expressions).
+# "true" for a pull request, "false" for a tag release. Read as a string, so no expression
+# type coercion decides whether a step runs (null == false is true in expressions).
 env:
-  DRY_RUN: ${{ (github.event_name == 'pull_request' || inputs.dry_run) && 'true' || 'false' }}
+  DRY_RUN: ${{ github.event_name == 'pull_request' }}
 
-# No job gets write access by default: `build` only reads the repository, and only `publish`
-# (which runs none of the repository's code) writes, to create the GitHub release.
+# No job gets write access by default. `build` and `check` only read the repository; only
+# `publish`, which runs none of the repository's code, writes, and only a tag release runs it,
+# so a pull request never gets a token that can publish.
 permissions: {}
 
 jobs:
@@ -51,7 +58,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       # The tag is the release name; it must match the version the app declares. DRY_RUN: a
-      # dry run has no tag, it releases the version the pull request carries.
+      # pull request has no tag, it builds the version the branch carries.
       - name: Check the tag matches the package.json version
         if: env.DRY_RUN != 'true'
         run: |
@@ -81,32 +88,23 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # The release signs with the repository secrets. They are read in this step's `env` only
-      # (never interpolated into the script) and handed to the build through GITHUB_ENV, so the
-      # shared build step reads no secret and a dry run has no secret to read.
-      - name: Load the repository signing key
-        if: env.DRY_RUN != 'true'
-        env:
-          SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          printf '%s' "$SIGNING_KEY" > "$RUNNER_TEMP/contaman-updater.key"
-          printf 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD=%s\n' "$SIGNING_KEY_PASSWORD" >> "$GITHUB_ENV"
-
-      # DRY_RUN: a pull request (Dependabot's or a fork's in particular) has no access to the
-      # repository secrets, so the dry run signs with a throwaway key generated here and points
-      # the build at its public key. latest.json still carries a real signature, so the whole
-      # update pipeline is exercised without the maintainer's key.
+      # DRY_RUN: a pull request must not need the repository secrets (Dependabot's and a fork's
+      # have none at all), so it signs with a throwaway key generated here. The keypair is a
+      # minisign one written by the CLI: `-w` is the private key file and the CLI writes the
+      # public key next to it as `<key>.pub`; `plugins > updater > pubkey` is that file's
+      # content base64-encoded (the CLI refuses a build whose signing key does not match it, so
+      # this override also makes the dry run check the pair). The key content and the pubkey
+      # override are passed to the build through step outputs, never through GITHUB_ENV.
       - name: Generate a throwaway signing key
         if: env.DRY_RUN == 'true'
+        id: throwaway-key
         run: |
-          key="$RUNNER_TEMP/contaman-updater.key"
+          key="$RUNNER_TEMP/contaman-dry-run.key"
           pnpm tauri signer generate --ci -p '' -w "$key"
           if [ ! -f "$key.pub" ]; then
             echo "tauri signer generate wrote no public key at $key.pub." >&2
             exit 1
           fi
-          # `plugins > updater > pubkey` is the base64 of the whole .pub file.
           pubkey="$(base64 < "$key.pub" | tr -d '\n')"
           node -e '
             const fs = require("node:fs");
@@ -116,19 +114,28 @@ jobs:
               `${JSON.stringify(config, null, 2)}\n`,
             );
           ' "$pubkey"
-          printf 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD=\n' >> "$GITHUB_ENV"
-          printf 'TAURI_CONFIG_ARGS=--config %s\n' "$RUNNER_TEMP/dry-run.conf.json" >> "$GITHUB_ENV"
+          {
+            echo "key<<KEY_EOF"
+            cat "$key"
+            echo "KEY_EOF"
+            echo "config_arg=--config $RUNNER_TEMP/dry-run.conf.json"
+          } >> "$GITHUB_OUTPUT"
 
       # Builds the .dmg and, because `createUpdaterArtifacts` is on, the signed updater
-      # package (.app.tar.gz + .sig; it needs the `app` bundle). The signing key path and its
-      # password come from the steps above; TAURI_CONFIG_ARGS is empty on a release and points
-      # at the throwaway pubkey in a dry run. CI=true skips the Finder window styling step of
-      # the .dmg, which needs a GUI session.
+      # package (.app.tar.gz + .sig; it needs the `app` bundle). CI=true skips the Finder window
+      # styling step of the .dmg, which needs a GUI session.
+      #
+      # The key and its password are in this step's `env` only (never in GITHUB_ENV, so no
+      # later step sees them), and each expression picks the repository value only when
+      # DRY_RUN is false: a pull request always gets the throwaway key, even from a branch of
+      # this repository, where the secrets do exist.
       - name: Build the .dmg and the signed update package
-        run: pnpm tauri build --bundles app,dmg ${TAURI_CONFIG_ARGS:-}
+        run: pnpm tauri build --bundles app,dmg ${TAURI_BUILD_CONFIG:-}
         env:
           CI: "true"
-          TAURI_SIGNING_PRIVATE_KEY: ${{ runner.temp }}/contaman-updater.key
+          TAURI_BUILD_CONFIG: ${{ env.DRY_RUN != 'true' && '' || steps.throwaway-key.outputs.config_arg }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ env.DRY_RUN != 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || steps.throwaway-key.outputs.key }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.DRY_RUN != 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
 
       # latest.json is the manifest the app reads (tauri.conf.json `plugins.updater`). It is
       # written here rather than by tauri-action to avoid one more third-party action that
@@ -171,27 +178,28 @@ jobs:
           path: release/
           if-no-files-found: error
 
-  # The only job that writes. It runs no repository code and holds no signing key: it only
-  # publishes what `build` produced. A dry run still downloads the artifact, so the pinned
-  # download-artifact action is exercised, and skips only the release itself.
-  publish:
+  # Downloads what `build` produced and checks it, in both modes: on a pull request this is what
+  # exercises the pinned download-artifact action and proves latest.json and the assets are the
+  # ones the app expects, before a tag can publish anything.
+  check:
     needs: build
-    if: github.event_name != 'pull_request' && !inputs.dry_run
     runs-on: ubuntu-latest
-    # A reusable call from a pull request cannot exceed the caller's `contents: read`, so this
-    # grant is inert in a dry run and nothing here publishes.
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
           path: release
-      # Same shape as the manifest the app fetches: a wrong key or a missing signature fails
-      # the release (or the dry run) before any tag is published.
       - name: Check the downloaded release files
         run: |
           ls -l release
+          dmgs=(release/*.dmg)
+          archives=(release/*.app.tar.gz)
+          if [ "${#dmgs[@]}" -ne 1 ] || [ "${#archives[@]}" -ne 1 ] || [ ! -f "${archives[0]}.sig" ] || [ ! -s release/release-notes.md ]; then
+            echo "Expected one .dmg, one .app.tar.gz with its .sig, and release-notes.md." >&2
+            exit 1
+          fi
           node -e '
             const manifest = require("./release/latest.json");
             const platform = manifest.platforms?.["darwin-aarch64"];
@@ -200,8 +208,23 @@ jobs:
             }
             console.log(`latest.json: ${manifest.version} -> ${platform.url}`);
           '
+
+  # The only job that writes, and only a release runs it: a pull request cannot publish. A
+  # release is a pushed tag or a manual run on that tag; `build` refuses any other ref before
+  # this job is reached. It runs no repository code and holds no signing key; it downloads the
+  # artifact `check` verified again (each job gets its own runner) and creates the release.
+  publish:
+    needs: check
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-        if: env.DRY_RUN != 'true'
         with:
           name: ${{ github.ref_name }}
           body_path: release/release-notes.md

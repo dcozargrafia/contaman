@@ -65,7 +65,7 @@ Do not open a public issue for a security problem. Report it privately through G
 git tag v1.4.0 && git push origin v1.4.0
 ```
 
-`pnpm release:check` fails when the three files that carry the version disagree, and CI runs it on every pull request. A pull request that touches the release workflow, the version files or one of the lockfiles also runs the release build on macOS without publishing (`.github/workflows/release-dry-run.yml`), signing with a key generated in the job, so a pipeline broken by a dependency or an action bump is caught before the tag instead of by it.
+`pnpm release:check` fails when the three files that carry the version disagree, and CI runs it on every pull request. A pull request that touches the release workflow, the version files or one of the lockfiles also runs the release build on macOS without publishing: `.github/workflows/release.yml` runs its build and artifact-check jobs, signs with a key generated in the job instead of the repository one, and skips only the job that creates the release. A pipeline broken by a dependency or an action bump is therefore caught before the tag instead of by it.
 
 ## Building a local `.dmg`
 

@@ -83,7 +83,7 @@ git tag v1.4.0 && git push origin v1.4.0
 
 `release:prepare` refuses a version that is not plain `X.Y.Z` or not greater than the current one, and refuses an empty `Unreleased` section; it runs no git command and no network access, and prints the steps that are left.
 
-`.github/workflows/release.yml` checks that the tag matches `package.json`, builds the `.dmg` and the signed update package on macOS, and a second job publishes them in a GitHub release (with `latest.json`, the manifest the app reads, and the changelog section as notes). A pull request that touches the release pipeline runs the same build without publishing, signing with a throwaway key, so it needs no secrets (`.github/workflows/release-dry-run.yml`).
+`.github/workflows/release.yml` checks that the tag matches `package.json`, builds the `.dmg` and the signed update package on macOS, and a second job publishes them in a GitHub release (with `latest.json`, the manifest the app reads, and the changelog section as notes). The same workflow runs on a pull request that touches it or the version files, and then it runs the build and the artifact download-and-check jobs without publishing and signs with a throwaway key, so a pull request needs no secrets and cannot ship a release.
 
 ## Updates
 
