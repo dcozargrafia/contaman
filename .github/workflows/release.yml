@@ -124,11 +124,15 @@ jobs:
       # DRY_RUN is false: a pull request always gets the throwaway key, even from a branch of
       # this repository, where the secrets do exist. For `build`, the CLI takes
       # TAURI_SIGNING_PRIVATE_KEY as the key content or as a path to the key file.
+      # `cond && a || b` returns `b` whenever `a` is falsy, and an empty string is falsy, so
+      # each expression puts the dry-run value (never empty) on the true side and the repository
+      # value on the false side. Getting this backwards broke the 1.4.0 tag release: the real
+      # build was handed the dry run's --config path.
       - name: Build the .dmg and the signed update package
         run: pnpm tauri build --bundles app,dmg ${TAURI_BUILD_CONFIG:-}
         env:
           CI: "true"
-          TAURI_BUILD_CONFIG: ${{ env.DRY_RUN != 'true' && '' || format('--config {0}/dry-run.conf.json', runner.temp) }}
+          TAURI_BUILD_CONFIG: ${{ env.DRY_RUN == 'true' && format('--config {0}/dry-run.conf.json', runner.temp) || '' }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ env.DRY_RUN != 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || format('{0}/contaman-dry-run.key', runner.temp) }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.DRY_RUN != 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
 
