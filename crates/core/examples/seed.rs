@@ -3,9 +3,10 @@
 //! Usage: `seed [--dir <path>] [--force]`
 //!
 //! Without `--dir` it seeds the data directory of the development build
-//! (`com.contaman.app.dev`), never the installed app's. `--force` replaces the development
-//! data it finds; without it, a database that already has data is left alone. The real data
-//! directory is refused in any case.
+//! (`com.contaman.app.dev`), never the installed app's. A relative `--dir` counts from the
+//! current directory, and a path with a `..` component is refused. `--force` replaces the
+//! development data it finds; without it, a database that already has data is left alone. The
+//! real data directory is refused in any case.
 
 use std::path::PathBuf;
 use std::process::ExitCode;

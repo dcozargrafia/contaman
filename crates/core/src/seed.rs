@@ -8,11 +8,12 @@
 //! Two rules make it safe. The data is written through the same `Database` operations the app
 //! uses, so every business rule applies. And any path that belongs to the installed app's
 //! data directory is refused before anything is created or deleted: a seed runs in
-//! development and must never touch the real data.
+//! development and must never touch the real data. A path with a `..` component is refused as
+//! well, because it hides which folder it really reaches.
 
 use std::ffi::OsStr;
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use crate::{CategoryKind, Database, Error, Listing, MovementData, MovementKind};
 
@@ -41,6 +42,8 @@ pub struct Seeded {
 pub enum SeedError {
     /// The OS data directory could not be located (no `HOME`, `XDG_DATA_HOME` or `APPDATA`).
     UnknownDataDir,
+    /// The path holds a `..` component, so there is no telling where it really leads.
+    UnsafePath(PathBuf),
     /// The path belongs to the installed app's data directory, which holds the real data.
     RealDataDirectory(PathBuf),
     /// The database already has accounts, categories or movements and `--force` was not given.
@@ -59,6 +62,11 @@ impl fmt::Display for SeedError {
             SeedError::UnknownDataDir => {
                 write!(f, "the data directory could not be located")
             }
+            SeedError::UnsafePath(path) => write!(
+                f,
+                "refusing a path with a `..` component: {}",
+                path.display()
+            ),
             SeedError::RealDataDirectory(path) => write!(
                 f,
                 "refusing to seed the real data directory of the installed app: {}",
@@ -85,6 +93,7 @@ impl std::error::Error for SeedError {
             SeedError::Database(err) => Some(err),
             SeedError::Io(err) => Some(err),
             SeedError::UnknownDataDir
+            | SeedError::UnsafePath(_)
             | SeedError::RealDataDirectory(_)
             | SeedError::ExistingData
             | SeedError::InvalidToday(_) => None,
@@ -114,11 +123,12 @@ pub fn dev_data_dir() -> Result<PathBuf, SeedError> {
 /// Fills `dir` with the sample data, creating the directory and the database when missing.
 ///
 /// `today` (`YYYY-MM-DD`, the local date, like the app's daily backup) places the movements:
-/// they spread over the four months that end in its month. A database that already has data
-/// is left alone unless `force` is given, which replaces it. A path in the installed app's
-/// data directory is refused whatever `force` says.
+/// they spread over the four months that end in its month. A relative `dir` counts from the
+/// current directory. A database that already has data is left alone unless `force` is given,
+/// which replaces it. A path in the installed app's data directory, and a path with a `..`
+/// component, are refused whatever `force` says, before anything is created or deleted.
 pub fn seed(dir: &Path, today: &str, force: bool) -> Result<Seeded, SeedError> {
-    refuse_real_data(dir)?;
+    let dir = &check_dir(dir, &std::env::current_dir()?)?;
     let today = Ymd::parse(today)?;
     std::fs::create_dir_all(dir)?;
     let path = dir.join(DB_FILE);
@@ -159,13 +169,43 @@ fn data_dir() -> Result<PathBuf, SeedError> {
     dir.ok_or(SeedError::UnknownDataDir)
 }
 
+/// The directory a seed writes to: `dir` made absolute and refused when it is not safe (see
+/// [`absolute`]) or belongs to the installed app (see [`refuse_real_data`]).
+fn check_dir(dir: &Path, cwd: &Path) -> Result<PathBuf, SeedError> {
+    let dir = absolute(dir, cwd)?;
+    refuse_real_data(&dir)?;
+    Ok(dir)
+}
+
+/// `path` made absolute against `cwd`: unchanged when it already is, joined to `cwd` when it is
+/// relative.
+///
+/// A relative path cannot be judged on its own, because what it means depends on the current
+/// directory: `seed --dir sub` run from inside the real data directory would write into it.
+///
+/// A `..` component is refused whatever the path, because the checks in this module compare the
+/// components of the path itself: `link/x/../y` reads as a child of `link`, while the file system
+/// lands in `link`'s target, which may be the real data directory.
+fn absolute(path: &Path, cwd: &Path) -> Result<PathBuf, SeedError> {
+    if path
+        .components()
+        .any(|component| component == Component::ParentDir)
+    {
+        return Err(SeedError::UnsafePath(path.to_path_buf()));
+    }
+    if path.is_absolute() {
+        return Ok(path.to_path_buf());
+    }
+    Ok(cwd.join(path))
+}
+
 /// Rejects a path in the installed app's data directory, the one with the real data.
 ///
-/// Any component equal to [`REAL_IDENTIFIER`] counts, so a subfolder and a relative path that
-/// climbs out of it are caught too. The comparison ignores case because the macOS file
-/// systems do: `COM.CONTAMAN.APP` is the same folder as `com.contaman.app`. The resolved path
-/// is checked as well, so a symbolic link cannot lead into it unnoticed, and so is a database
-/// file that links into it.
+/// Any component equal to [`REAL_IDENTIFIER`] counts, so a subfolder is caught too. The
+/// comparison ignores case because the macOS file systems do: `COM.CONTAMAN.APP` is the same
+/// folder as `com.contaman.app`. The resolved path is checked as well, so a symbolic link cannot
+/// lead into it unnoticed, and so is a database file that links into it. The path is absolute and
+/// holds no `..` (see [`absolute`]), so these checks see where it really leads.
 fn refuse_real_data(dir: &Path) -> Result<(), SeedError> {
     for path in [dir.to_path_buf(), resolved(dir)] {
         if is_real_data(&path) {
@@ -207,26 +247,25 @@ fn refuse_linked_database(dir: &Path) -> Result<(), SeedError> {
 ///
 /// A plain `canonicalize` fails on a path that is missing, which would let a symbolic link to
 /// the real data directory accept a new child folder: the link is in the existing ancestor.
+///
+/// The input is absolute and has no `..` (see [`absolute`]), so [`Path::ancestors`] ends at the
+/// root and every part of the path is visited. A `..` that still slips in (a symbolic link
+/// target, which is not normalised) stops the walk without resolving the parts below it, and
+/// then the path itself is what the caller checks.
 fn resolved(path: &Path) -> PathBuf {
-    let mut existing = path;
     let mut missing: Vec<&OsStr> = Vec::new();
-    loop {
+    for existing in path.ancestors() {
         if let Ok(found) = existing.canonicalize() {
             return missing
                 .iter()
                 .rev()
                 .fold(found, |path, name| path.join(name));
         }
-        match (existing.parent(), existing.file_name()) {
-            (Some(parent), Some(name)) => {
-                missing.push(name);
-                existing = parent;
-            }
-            // No part of it exists (a bare relative name, so the current directory is
-            // unreadable): the path itself is all there is to check.
-            _ => return path.to_path_buf(),
+        if let Some(name) = existing.file_name() {
+            missing.push(name);
         }
     }
+    path.to_path_buf()
 }
 
 fn is_real_data(path: &Path) -> bool {
@@ -672,6 +711,73 @@ mod tests {
         assert!(
             db.list_accounts(Listing::All).unwrap().is_empty(),
             "the real database is untouched"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_dot_dot_after_a_missing_part_under_a_symlink_to_the_real_directory() {
+        use std::os::unix::fs::symlink;
+
+        let root = TempDir::new().unwrap();
+        let real = root.path().join(REAL_IDENTIFIER);
+        std::fs::create_dir_all(&real).unwrap();
+        let link = root.path().join("link");
+        symlink(&real, &link).unwrap();
+
+        let error = seed(&link.join("x").join("..").join("y"), TODAY, true).unwrap_err();
+
+        assert!(matches!(error, SeedError::UnsafePath(_)), "{error}");
+        assert!(
+            !real.join("x").exists(),
+            "nothing is created in the real folder"
+        );
+        assert!(
+            !real.join("y").exists(),
+            "nothing is created in the real folder"
+        );
+    }
+
+    #[test]
+    fn refuses_a_dot_dot_component_even_in_a_development_path() {
+        let root = TempDir::new().unwrap();
+        let dir = dev_dir(&root);
+
+        let error = seed(&dir.join("sub").join("..").join("other"), TODAY, true).unwrap_err();
+
+        assert!(matches!(error, SeedError::UnsafePath(_)), "{error}");
+        assert!(!dir.exists(), "nothing is created for a refused path");
+    }
+
+    #[test]
+    fn makes_a_relative_path_absolute_against_the_given_directory() {
+        let root = TempDir::new().unwrap();
+        let cwd = root.path().join("cwd");
+
+        assert_eq!(absolute(Path::new("sub"), &cwd).unwrap(), cwd.join("sub"));
+        let already = root.path().join(DEV_IDENTIFIER);
+        assert_eq!(absolute(&already, &cwd).unwrap(), already);
+        assert!(matches!(
+            absolute(&Path::new("sub").join("..").join("other"), &cwd),
+            Err(SeedError::UnsafePath(_))
+        ));
+    }
+
+    #[test]
+    fn refuses_a_relative_path_whose_current_directory_is_the_real_data_directory() {
+        let root = TempDir::new().unwrap();
+        let real = root.path().join(REAL_IDENTIFIER);
+        std::fs::create_dir_all(&real).unwrap();
+
+        let error = check_dir(Path::new("sub"), &real).unwrap_err();
+
+        assert!(
+            matches!(&error, SeedError::RealDataDirectory(path) if *path == real.join("sub")),
+            "{error}"
+        );
+        assert!(
+            !real.join("sub").exists(),
+            "nothing is created in the real folder"
         );
     }
 
