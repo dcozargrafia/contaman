@@ -23,6 +23,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # The version lives in package.json and is repeated in both Cargo.toml files; three
+      # different numbers would ship a release whose tag, changelog and crates disagree.
+      - name: Check the app version in the three files
+        run: pnpm release:check
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint

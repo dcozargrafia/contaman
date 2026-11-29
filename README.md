@@ -72,13 +72,18 @@ To report a bug or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md). To 
 
 ## Versions and releases
 
-The version is in `package.json` (also read by `src-tauri/tauri.conf.json`), repeated in `src-tauri/Cargo.toml` and `crates/core/Cargo.toml`, and shown in the sidebar. [CHANGELOG.md](CHANGELOG.md) lists the changes of each version. To release: bump the version, update the changelog, merge to `main`, then push a tag:
+The version is in `package.json` (also read by `src-tauri/tauri.conf.json`), repeated in `src-tauri/Cargo.toml` and `crates/core/Cargo.toml`, and shown in the sidebar. `pnpm release:check` fails when those three disagree, and CI runs it on every pull request. [CHANGELOG.md](CHANGELOG.md) lists the changes of each version; what is not released yet goes under `Unreleased` at the top. To release:
 
 ```sh
-git tag v1.3.0 && git push origin v1.3.0
+pnpm release:prepare 1.4.0   # versions in the three manifests and Cargo.lock, and the CHANGELOG section
+# read the diff, open the pull request, merge it to main
+
+git tag v1.4.0 && git push origin v1.4.0
 ```
 
-`.github/workflows/release.yml` checks that the tag matches `package.json`, builds the `.dmg` and the signed update package on macOS, and a second job publishes them in a GitHub release (with `latest.json`, the manifest the app reads, and the changelog section as notes).
+`release:prepare` refuses a version that is not plain `X.Y.Z` or not greater than the current one, and refuses an empty `Unreleased` section; it runs no git command and no network access, and prints the steps that are left.
+
+`.github/workflows/release.yml` checks that the tag matches `package.json`, builds the `.dmg` and the signed update package on macOS, and a second job publishes them in a GitHub release (with `latest.json`, the manifest the app reads, and the changelog section as notes). The same workflow runs on a pull request that touches it or the version files, and then it runs the build and the artifact download-and-check jobs without publishing and signs with a throwaway key, so a pull request needs no secrets and cannot ship a release.
 
 ## Updates
 
