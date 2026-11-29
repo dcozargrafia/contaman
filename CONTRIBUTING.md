@@ -4,18 +4,21 @@ contaman is a small personal project. Issues and pull requests are welcome; expe
 
 ## Report a bug or ask for a feature
 
-Open a GitHub issue and include:
+Open a GitHub issue: the repository offers structured forms for a bug and for a feature (`.github/ISSUE_TEMPLATE/`), and blank issues are turned off so nothing important is missing. Either way, describe:
 
-- The app version (shown at the bottom of the sidebar) and your OS.
+- The app version (shown at the bottom of the sidebar) and your macOS version.
 - The steps to reproduce the problem, or the use case for the feature.
 - What you expected and what happened instead.
+
+Please do not paste personal data or real amounts; use made-up account names and figures.
 
 ## Propose a change
 
 1. Fork the repository and branch from `main` with a descriptive name (`fix/csv-quoting`, `feat/account-notes`).
 2. Make the change. Use `pnpm`, not npm.
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/), like the existing history (`feat(ui): …`, `fix(core): …`, `docs: …`).
-4. Open a pull request against `main`.
+4. Open a pull request against `main` and fill in `.github/pull_request_template.md`: what and why, the spec rules touched, how you tested it, and its checklist.
+5. If the change is visible to the user, add one line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md). The release procedure moves those lines into the section of the new version.
 
 ## Checks
 
@@ -41,6 +44,10 @@ See the [README](README.md#run-and-develop) for the requirements.
 - Amounts are integer cents, never floats (R2).
 - Transfers are excluded from the monthly summary (R14).
 - Domain rules and data access live in the Rust core crate, independent of the React UI.
+
+## Report a security vulnerability
+
+Do not open a public issue for a security problem. Report it privately through GitHub private vulnerability reporting: the **Security** tab of the repository, then **Report a vulnerability**. See [SECURITY.md](SECURITY.md) for what to include and what to expect.
 
 ## Building a local `.dmg`
 

@@ -132,6 +132,8 @@ Versions and releases (R45–R46): the version lives in `package.json` (source o
 
 Rust needs `. "$HOME/.cargo/env"` if cargo is not on PATH. typescript is pinned to 6.x because typescript-eslint does not support 7 yet.
 
+Issue forms and the pull request template live in `.github/ISSUE_TEMPLATE/` (`bug.yml`, `feature.yml`, `config.yml` with blank issues off and links to CONTRIBUTING and the security policy) and `.github/pull_request_template.md`; keep them in sync with `CONTRIBUTING.md`, and send security reports to `SECURITY.md`, never to a public issue.
+
 ## Keeping this file current
 
 Update AGENTS.md and README.md in the same change whenever the stack, commands, structure, or rules change.
