@@ -91,9 +91,8 @@ afterEach(() => {
 
 async function openView(name: string, ready: string | RegExp) {
   render(<App />);
-  if (name !== "Cuentas") {
-    fireEvent.click(screen.getByRole("button", { name }));
-  }
+  // The app opens on Inicio, so every case goes to its section from the sidebar (R49).
+  fireEvent.click(screen.getByRole("button", { name }));
   await screen.findByText(ready);
 }
 

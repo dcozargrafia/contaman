@@ -10,10 +10,11 @@ A start view that opens when the app launches and shows no balances or amounts. 
 ## Tasks
 
 - [x] T1 — S1 — writer (design artboards) — commit: see git log (docs(design): Inicio artboards)
-- [ ] T2 — S2 — writer — commit: pending
+- [x] T2 — S2 — writer — commit: see git log (feat(home): Inicio start view)
 
 ## Log
 
 - **L1** (user, request): "quiero que haya una pequeña pantalla de entrada a la app, conun par de botones de acceso a acciones rápidas, el número de versión, el aviso de actualización, ... no quiero que recien abras la app se vean los saldos"
 - **L3** (user, design handoff): chose design/inicio/02-dos-columnas.html "Acciones y estado en dos columnas" via the canvas "Implement". Text fixes agreed in the proposal: the update notice says the app restarts by itself after installing; the greeting is not fixed (the artboard heading is "Inicio", no greeting). The backup-state toggle in the artboard is only a design device: the real view shows the actual backup state.
 - **L2** (user, choices): "Vista Inicio en la barra lateral (Recomendado)"; actions "Nuevo gasto, Nuevo ingreso, Nueva transferencia, Ver movimientos del mes"; notices "Actualización disponible, Estado de copias de seguridad"; "Dibujar variantes primero (Recomendado)"
+- **L4** T2 implemented: rules R49–R53; the update notice lives only in Inicio's Estado panel; the R25 no-folder warning stays a banner on every other view and appears inside Estado on Inicio. Backup status on Inicio shows the date of the last backup (BackupInfo has no time, so the artboard's "hoy, 09:12" is not reproduced). Not seen in a real window: `pnpm tauri dev` would use the real database (see backlog: separate dev data).

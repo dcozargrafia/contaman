@@ -1,25 +1,32 @@
 import { useState } from "react";
-import { checkUpdate, installUpdate } from "../api";
+import { checkUpdate, installUpdate, type UpdateInfo } from "../api";
 import { errorMessage } from "../shared/errors";
-import { useLoad } from "../shared/useLoad";
+import { useLoad, type Loaded } from "../shared/useLoad";
 
 type Install =
   | { status: "idle" }
   | { status: "installing" }
   | { status: "failed"; message: string };
 
+/** Everything the Inicio status panel needs to show the update notice (R47–R48). */
+export interface UpdateNoticeState {
+  check: Loaded<UpdateInfo | null>;
+  /** Set once the user chose "Más tarde": the notice stays hidden for the session. */
+  later: boolean;
+  install: Install;
+  updateNow: () => void;
+  askLater: () => void;
+}
+
 /**
- * Checks once for a newer version when the app starts (R47) and offers it. It installs only
- * after "Actualizar ahora" (R48). A failed or empty check renders nothing: Rust already
- * logged the cause and the app works as usual.
+ * Checks once for a newer version when the app starts (R47) and holds the answer for the
+ * whole session. App owns it because the notice is shown in Inicio's status panel, which is
+ * unmounted when the user leaves the view: "Más tarde" must survive going away and back.
  */
-export default function UpdateNotice() {
+export function useUpdateNotice(): UpdateNoticeState {
   const { state } = useLoad(checkUpdate);
   const [later, setLater] = useState(false);
   const [install, setInstall] = useState<Install>({ status: "idle" });
-
-  if (later || state.status !== "ready" || state.data === null) return null;
-  const installing = install.status === "installing";
 
   async function updateNow() {
     setInstall({ status: "installing" });
@@ -31,25 +38,50 @@ export default function UpdateNotice() {
     }
   }
 
+  return {
+    check: state,
+    later,
+    install,
+    updateNow: () => void updateNow(),
+    askLater: () => setLater(true),
+  };
+}
+
+/**
+ * The "Actualización" block of the Inicio status panel (R47–R48). It installs only after
+ * "Actualizar ahora"; a failed or empty check renders nothing, because Rust already logged
+ * the cause and the app works as usual.
+ */
+export default function UpdateNotice({
+  notice,
+}: {
+  notice: UpdateNoticeState;
+}) {
+  const { check, later, install } = notice;
+  if (later || check.status !== "ready" || check.data === null) return null;
+  const installing = install.status === "installing";
+
   return (
-    <div className="warning" role="status">
-      <p>Hay una nueva versión {state.data.version}</p>
+    <div className="block">
+      <h3>Actualización</h3>
+      <p className="msg">Hay una nueva versión {check.data.version}</p>
+      <p className="hint">La app se reinicia sola al terminar de instalarla.</p>
       {installing && <p>Actualizando…</p>}
       {install.status === "failed" && <p role="alert">{install.message}</p>}
-      <div className="actions">
+      <div className="btnrow">
         <button
           type="button"
-          className="btn sm"
+          className="btn primary"
           disabled={installing}
-          onClick={() => void updateNow()}
+          onClick={notice.updateNow}
         >
           Actualizar ahora
         </button>
         <button
           type="button"
-          className="btn sm"
+          className="btn"
           disabled={installing}
-          onClick={() => setLater(true)}
+          onClick={notice.askLater}
         >
           Más tarde
         </button>

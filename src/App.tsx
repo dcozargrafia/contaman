@@ -10,19 +10,25 @@ import { backupStatus } from "./api";
 import BackupsView from "./backups/BackupsView";
 import BackupWarning from "./backups/BackupWarning";
 import CategoriesView from "./categories/CategoriesView";
+import HomeView from "./home/HomeView";
 import { type Filters, NO_FILTERS } from "./movements/filters";
 import MovementsView from "./movements/MovementsView";
 import QuickEntryDialog from "./movements/QuickEntryDialog";
 import { useLoad } from "./shared/useLoad";
 import SummaryView from "./summary/SummaryView";
-import UpdateNotice from "./updates/UpdateNotice";
+import {
+  useUpdateNotice,
+  type UpdateNoticeState,
+} from "./updates/UpdateNotice";
 
-type ViewId = "accounts" | "movements" | "summary" | "categories" | "backups";
+type ViewId =
+  "home" | "accounts" | "movements" | "summary" | "categories" | "backups";
 type BackupsProps = ComponentProps<typeof BackupsView>;
 interface AppProps {
   movementFilters: Filters;
   movementsRefresh: number;
   onOpenMovements: (filters: Filters) => void;
+  update: UpdateNoticeState;
 }
 
 const VIEWS: {
@@ -30,6 +36,18 @@ const VIEWS: {
   label: string;
   render: (backups: BackupsProps, app: AppProps) => ReactNode;
 }[] = [
+  {
+    id: "home",
+    label: "Inicio",
+    render: (backups, app) => (
+      <HomeView
+        update={app.update}
+        backupStatus={backups.status}
+        onBackupChanged={backups.onChanged}
+        onOpenMovements={app.onOpenMovements}
+      />
+    ),
+  },
   { id: "accounts", label: "Cuentas", render: () => <AccountsView /> },
   {
     id: "movements",
@@ -67,13 +85,17 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 /**
  * App shell: sidebar navigation, the fixed backup warning (R25) and the current view.
- * The backup status lives here because the warning and the Copias view share it. Only the
- * current view is mounted, so after a restore every other view loads fresh data when opened.
+ * The backup status lives here because the warning, Inicio's status panel and the Copias
+ * view share it. Only the current view is mounted, so after a restore every other view
+ * loads fresh data when opened.
  */
 export default function App() {
-  const [current, setCurrent] = useState<ViewId>("accounts");
+  const [current, setCurrent] = useState<ViewId>("home");
   const view = VIEWS.find((v) => v.id === current);
   const { state: status, reload, retry } = useLoad(backupStatus);
+  // The update notice is shown in Inicio's status panel (R52), but the check and the
+  // "Más tarde" choice belong to the session, so App owns them.
+  const update = useUpdateNotice();
   const [quickEntry, setQuickEntry] = useState(false);
   // After a quick entry, every view except Movimientos is remounted to load fresh data.
   // Movimientos is not remounted (that would reset its filters, R44): it reloads in place
@@ -130,10 +152,11 @@ export default function App() {
         </div>
       </nav>
       <main>
-        <UpdateNotice />
-        {status.status === "ready" && status.data.folder === null && (
-          <BackupWarning onGoToBackups={() => goTo("backups")} />
-        )}
+        {current !== "home" &&
+          status.status === "ready" &&
+          status.data.folder === null && (
+            <BackupWarning onGoToBackups={() => goTo("backups")} />
+          )}
         <Fragment key={current === "movements" ? 0 : refresh}>
           {view?.render(
             { status, onChanged: reload, onRetry: retry },
@@ -141,6 +164,7 @@ export default function App() {
               movementFilters,
               movementsRefresh: refresh,
               onOpenMovements: openMovements,
+              update,
             },
           )}
         </Fragment>

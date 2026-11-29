@@ -290,8 +290,178 @@ td.barcell {
   text-decoration-color: currentColor;
 }
 
-/* Update notice: same banner as the backup warning, with its two buttons side by side. */
-.warning .actions {
-  display: flex;
+/* Inicio: quick actions and status in two columns (design/inicio/02-dos-columnas.html). */
+.home-head {
+  margin-bottom: 20px;
+}
+
+.home-head h1 {
+  font-size: 1.7rem;
+  letter-spacing: -0.01em;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.date {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  color: var(--mute);
+}
+
+.saved {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  background: var(--soft);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.cols2 {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.tiles {
+  display: grid;
+  gap: 10px;
+}
+
+.tile {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  cursor: pointer;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.tile:hover {
+  border-color: var(--accent);
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tile.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.t-label {
+  font-weight: 600;
+}
+
+.t-desc {
+  font-size: 0.82rem;
+  color: var(--mute);
+}
+
+.tile.primary .t-desc {
+  color: inherit;
+  opacity: 0.9;
+}
+
+kbd {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--mute);
+}
+
+.tile.primary kbd {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.panel {
+  display: grid;
+  gap: 18px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.panel h2 {
+  margin: 0;
+}
+
+.block {
+  display: grid;
   gap: 8px;
+}
+
+.block p {
+  margin: 0;
+}
+
+.block h3 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--mute);
+}
+
+.block .msg {
+  font-weight: 600;
+}
+
+/* The update notice's two choices, side by side (R47–R48). */
+.btnrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.okline {
+  padding: 10px 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.warnbox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--warnbg);
+  border: 1px solid var(--warn);
+  border-radius: 8px;
+  color: var(--warn);
+}
+
+.warnbox p {
+  margin: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .cols2 {
+    grid-template-columns: 1fr;
+  }
 }
