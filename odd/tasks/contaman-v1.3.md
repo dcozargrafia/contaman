@@ -17,7 +17,7 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 
 - [x] T1 — S1 — writer (docs) — commit: e6797eb
 - [x] T2 — S2 — writer (Risk: item 1, restore validation) — commit: 6fdd80a
-- [ ] T3 — S3 — writer — commit: pending
+- [x] T3 — S3 — writer — commit: 3fb90b9
 - [ ] T4 — S4 — writer — commit: pending
 - [ ] T5 — S5 — writer (Risk: item 5, versioning and release workflow) — commit: pending
 - [ ] T6 — S6 — writer (Risk: items 2, 5, updater signing and permissions) — commit: pending
@@ -29,3 +29,4 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 - **L2** (user, v1.3 scope): "Nada nuevo, seguimos el plan"; "Lo filtrado, formato Excel español (Recomendado)"; "1.3.0 (Recomendado)"; "Al abrir, y te pregunta (Recomendado)"
 - **L3** Earlier decision (user, 2026-11-29, PR #6): "anótalo para la v1.3 haremos el repo público"
 - **L4** (user, CSV details): "Esas columnas, Importe con signo (Recomendado)" for columns Fecha, Tipo, Cuenta, Cuenta destino, Categoría, Concepto, Importe; "dd/mm/aaaa (Recomendado)"; "Diálogo Guardar como (Recomendado)"; "Sí (Recomendado)" to a UTF-8 BOM.
+- **L5** Slice boundary: feat/v1.3 passed ~400 authored lines at 3fb90b9 (T1–T3); T4 onwards starts the next review slice.

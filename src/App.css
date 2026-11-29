@@ -271,3 +271,21 @@ td.barcell {
   margin-bottom: 14px;
   overflow-wrap: anywhere;
 }
+
+/* A category name in Resumen that opens its movements (R43): looks like text, acts as a button. */
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.linkbtn:hover {
+  text-decoration-color: currentColor;
+}

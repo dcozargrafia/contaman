@@ -49,7 +49,7 @@ function kpi(label: string) {
 
 describe("SummaryView", () => {
   it("opens on the current month and shows income, expenses and net", async () => {
-    render(<SummaryView />);
+    render(<SummaryView onOpenMovements={vi.fn()} />);
 
     expect(await screen.findByText("2.600,00 €")).toBeTruthy();
     expect(api.monthlySummary).toHaveBeenCalledWith(2026, 11);
@@ -66,14 +66,14 @@ describe("SummaryView", () => {
       expenses: 12550,
       net: -2550,
     });
-    render(<SummaryView />);
+    render(<SummaryView onOpenMovements={vi.fn()} />);
     await screen.findByText("Neto");
 
     expect(kpi("Neto").getByText("−25,50 €")).toBeTruthy();
   });
 
   it("shows the ajustes line apart, stating it is not income or expense", async () => {
-    render(<SummaryView />);
+    render(<SummaryView onOpenMovements={vi.fn()} />);
 
     const line = (
       await screen.findByText("Ajustes (no cuentan como ingreso ni gasto)")
@@ -85,7 +85,7 @@ describe("SummaryView", () => {
   });
 
   it("lists expense and income categories in the order returned, archived ones included", async () => {
-    render(<SummaryView />);
+    render(<SummaryView onOpenMovements={vi.fn()} />);
 
     const expenses = within(
       (await screen.findByRole("heading", { name: "Gastos por categoría" }))
@@ -110,7 +110,7 @@ describe("SummaryView", () => {
 
   it("moves to the previous and next month, across year boundaries", async () => {
     vi.setSystemTime(new Date(2026, 0, 15, 12));
-    render(<SummaryView />);
+    render(<SummaryView onOpenMovements={vi.fn()} />);
     await screen.findByText("Enero 2026");
     expect(api.monthlySummary).toHaveBeenLastCalledWith(2026, 1);
 
@@ -127,7 +127,7 @@ describe("SummaryView", () => {
     vi.mocked(api.monthlySummary).mockImplementation((year, month) =>
       Promise.resolve(year === 2026 && month === 10 ? empty : november),
     );
-    render(<SummaryView />);
+    render(<SummaryView onOpenMovements={vi.fn()} />);
     await screen.findByText("2.600,00 €");
 
     fireEvent.click(screen.getByRole("button", { name: "Mes anterior" }));
@@ -141,7 +141,7 @@ describe("SummaryView", () => {
 
   it("says so when the month has no movements", async () => {
     vi.mocked(api.monthlySummary).mockResolvedValue(empty);
-    render(<SummaryView />);
+    render(<SummaryView onOpenMovements={vi.fn()} />);
 
     expect(
       await screen.findByText("No hay movimientos en este mes."),
@@ -153,7 +153,7 @@ describe("SummaryView", () => {
     vi.mocked(api.monthlySummary).mockRejectedValueOnce(
       new api.ApiError("invalid_month", "invalid month"),
     );
-    render(<SummaryView />);
+    render(<SummaryView onOpenMovements={vi.fn()} />);
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "El mes no es válido",

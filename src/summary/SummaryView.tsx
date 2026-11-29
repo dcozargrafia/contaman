@@ -1,9 +1,12 @@
 import { useCallback, useState } from "react";
 import { monthlySummary, type CategoryTotal } from "../api";
+import { type Filters, NO_FILTERS } from "../movements/filters";
 import { errorMessage } from "../shared/errors";
 import { formatCents } from "../shared/money";
 import { useLoad } from "../shared/useLoad";
 import { LoadState } from "../shared/ViewParts";
+
+type OpenMovements = (filters: Filters) => void;
 
 interface Month {
   year: number;
@@ -48,10 +51,12 @@ function Breakdown({
   title,
   rows,
   income,
+  onChoose,
 }: {
   title: string;
   rows: CategoryTotal[];
   income: boolean;
+  onChoose: (categoryId: number) => void;
 }) {
   if (rows.length === 0) return null;
   const max = Math.max(...rows.map((row) => row.total));
@@ -63,7 +68,15 @@ function Breakdown({
           <tbody>
             {rows.map((row) => (
               <tr key={row.categoryId}>
-                <td>{row.name}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="linkbtn"
+                    onClick={() => onChoose(row.categoryId)}
+                  >
+                    {row.name}
+                  </button>
+                </td>
                 <td className="barcell" aria-hidden="true">
                   <span
                     className={`bar ${income ? "inc " : ""}${barWidth(row.total, max)}`}
@@ -80,10 +93,20 @@ function Breakdown({
 }
 
 /** The summary of one month; mounted per month so a new month starts in the loading state. */
-function MonthSummary({ year, month }: Month) {
+function MonthSummary({
+  year,
+  month,
+  onOpenMovements,
+}: Month & { onOpenMovements: OpenMovements }) {
   const load = useCallback(() => monthlySummary(year, month), [year, month]);
   const { state, retry } = useLoad(load);
   const summary = state.status === "ready" ? state.data : undefined;
+  const choose = (categoryId: number) =>
+    onOpenMovements({
+      ...NO_FILTERS,
+      month: `${year}-${String(month).padStart(2, "0")}`,
+      categoryId: String(categoryId),
+    });
 
   return (
     <LoadState
@@ -126,11 +149,13 @@ function MonthSummary({ year, month }: Month) {
               title="Gastos por categoría"
               rows={summary.categories.filter((c) => c.kind === "expense")}
               income={false}
+              onChoose={choose}
             />
             <Breakdown
               title="Ingresos por categoría"
               rows={summary.categories.filter((c) => c.kind === "income")}
               income
+              onChoose={choose}
             />
             <p className="hint">
               Las transferencias no se incluyen en el resumen.
@@ -143,7 +168,11 @@ function MonthSummary({ year, month }: Month) {
 }
 
 /** Resumen mensual: income, expenses, net, ajustes and category totals of one month (R13–R15). */
-export default function SummaryView() {
+export default function SummaryView({
+  onOpenMovements,
+}: {
+  onOpenMovements: OpenMovements;
+}) {
   const [selected, setSelected] = useState<Month>(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() + 1 };
@@ -179,6 +208,7 @@ export default function SummaryView() {
         key={`${selected.year}-${selected.month}`}
         year={selected.year}
         month={selected.month}
+        onOpenMovements={onOpenMovements}
       />
     </section>
   );

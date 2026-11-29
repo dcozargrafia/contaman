@@ -71,7 +71,7 @@ UI layer, filters (T3 of v1.2):
 
 UI layer, quick entry (T4 of v1.2):
 
-- `N` anywhere opens the gasto form (R35–R37): `App` owns a global keydown listener (ignored with Cmd/Ctrl/Alt, in input/textarea/select/contenteditable, or while any `[role=dialog]` or the loading quick entry exists) and renders `QuickEntryDialog` (`src/movements`), which loads data via `fetchMovementData` (`data.ts`) and opens `MovementFormDialog` with `quickEntry`; `lastAccountUsed` (`lastAccount.ts`) picks the account of the highest-id gasto, ingreso or transfer origin, ignoring ajustes, or none if absent or archived. After saving, `App` remounts the current view through a `key` (Movimientos filters reset). Enter in a select submits. Hint "N: nuevo gasto" in the sidebar foot.
+- `N` anywhere opens the gasto form (R35–R37): `App` owns a global keydown listener (ignored with Cmd/Ctrl/Alt, in input/textarea/select/contenteditable, or while any `[role=dialog]` or the loading quick entry exists) and renders `QuickEntryDialog` (`src/movements`), which loads data via `fetchMovementData` (`data.ts`) and opens `MovementFormDialog` with `quickEntry`; `lastAccountUsed` (`lastAccount.ts`) picks the account of the highest-id gasto, ingreso or transfer origin, ignoring ajustes, or none if absent or archived. After saving, `App` remounts the current view through a `key`, except Movimientos, which gets a `refresh` prop instead so its filters survive (R44, see "UI layer, T4 of v1.3"). Enter in a select submits. Hint "N: nuevo gasto" in the sidebar foot.
 - Verified at runtime: run from the installed release `.dmg`.
 
 UI layer, account statement (T5 of v1.2):
@@ -84,6 +84,11 @@ UI layer, CSV export (T3 of v1.3):
 - R41–R42: "Exportar CSV" in the Movimientos header exports the filtered rows (`visible`, same order as the list); it is disabled while none is shown or the data is loading. `src/movements/csv.ts` (`buildCsv`, pure) makes the text: UTF-8 BOM, header `Fecha;Tipo;Cuenta;Cuenta destino;Categoría;Concepto;Importe`, `;` separator, CRLF, `dd/mm/yyyy`, signed decimal-comma amounts (gasto negative), quoting of `;`, `"` and line breaks.
 - `exportCsv(text)` calls the `export_csv` command: the native "Guardar como" dialog is opened from Rust (`pick_save_file`, like `pick_folder`, so the capability stays empty) proposing `contaman-movimientos-<local today>.csv`; it writes the text with `write_export` (tested) and returns the path, or `null` when cancelled. A write failure is `export_io` (the detail goes to stderr). The view shows "CSV guardado en <path>" (`role="status"`) or the `errors.ts` message (`role="alert"`); a cancel shows nothing.
 - Not verified at runtime in a window: the dialog needs one.
+
+UI layer, summary to movements and filters kept (T4 of v1.3):
+
+- R43: each category name in Resumen (expenses and incomes, archived included) is a `button` (`.linkbtn`) that calls `onOpenMovements` with `{ ...NO_FILTERS, month: "YYYY-MM" of the month shown, categoryId }`. `App` stores them as `movementFilters`, switches to Movimientos (the sidebar marks it current) and passes them as `initialFilters`, which only seed `MovementsView`'s own filter state.
+- R34/R44: `MovementsView` owns the filters (component state) and renders `MovementsList` with `key={refresh}`. A quick-entry save increments `App`'s `refresh`: Movimientos reloads by remounting the list only (filters survive), every other view is remounted as before. `App.goTo` (sidebar and the backup warning) clears `movementFilters` when the view changes, so leaving Movimientos or opening it from the sidebar starts with no filter; clicking the current section does nothing.
 
 Structure:
 

@@ -39,11 +39,37 @@ function amountText(movement: Movement): { text: string; tone: string } {
   }
 }
 
-/** Movimientos: every movement, newest first, with create, edit and delete. */
-export default function MovementsView() {
+/**
+ * Movimientos: every movement, newest first, with create, edit and delete.
+ * It owns the filters (component state: leaving the view forgets them, R34) and
+ * `initialFilters` only seeds them (R43). The list below is remounted when `refresh`
+ * changes, so it reloads while the filters survive a quick entry (R44).
+ */
+export default function MovementsView({
+  initialFilters = NO_FILTERS,
+  refresh = 0,
+}: {
+  initialFilters?: Filters;
+  refresh?: number;
+}) {
+  const [filters, setFilters] = useState<Filters>(initialFilters);
+  return (
+    <MovementsList
+      key={refresh}
+      filters={filters}
+      onFiltersChange={setFilters}
+    />
+  );
+}
+
+function MovementsList({
+  filters,
+  onFiltersChange,
+}: {
+  filters: Filters;
+  onFiltersChange: (filters: Filters) => void;
+}) {
   const [dialog, setDialog] = useState<DialogState>();
-  // Component state on purpose: leaving the view forgets the filters.
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [exportResult, setExportResult] = useState<
     { type: "saved"; path: string } | { type: "error"; text: string }
   >();
@@ -129,7 +155,7 @@ export default function MovementsView() {
         {data && data.movements.length > 0 && (
           <MovementFilters
             filters={filters}
-            onChange={setFilters}
+            onChange={onFiltersChange}
             movements={data.movements}
             accounts={accounts}
             categories={categories}
