@@ -177,6 +177,7 @@ Shipped. Merged in PR #4.
   - Run `foreign_key_check` on a backup before restoring it.
 - **Rename this specification** so it no longer reads as v1-only (title and file name, e.g. `docs/spec.md`). The rename happens in v1.3.
 - **Versions and GitHub releases:** version numbers in the app, a changelog, and the `.dmg` attached to each release.
+- **Automatic updates:** the app checks GitHub Releases for a newer version and installs it after the user confirms, using `tauri-plugin-updater` with its own signing key pair (the private key lives only in the CI secrets, never in the repository). Requires making the GitHub repository public, decided by Dani for v1.3; before that, review the git history for secrets and what becomes public.
 
 ### v1.4 — MCP server
 
