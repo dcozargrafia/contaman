@@ -20,7 +20,7 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 - [x] T3 — S3 — writer — commit: 3fb90b9
 - [x] T4 — S4 — writer — commit: 002182a
 - [x] T5 — S5 — writer (Risk: item 5, versioning and release workflow) — commit: 43f4031
-- [ ] T6 — S6 — writer (Risk: items 2, 5, updater signing and permissions) — commit: pending
+- [x] T6 — S6 — writer (Risk: items 2, 5, updater signing and permissions) — commit: 6d42249
 - [ ] T7 — S7 — parent audit + Dani's go (Risk: item 2, publishing) — commit: none
 
 ## Log
@@ -34,3 +34,4 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 - **L7** Native review of T5 (approved) advisories folded into T6: R1-001 pin third-party actions to full commit SHAs; R1-002 checkout with persist-credentials: false and build steps without write permission (separate publish job or job-level permissions); R2-001/R3-001 the sidebar version test must derive the expected version from package.json instead of hardcoding 1.3.0.
 - **L8** (user): "1. sí" to adding a LICENSE; "2. no, eso no es necesario" to changing the commit email; "Pretendemos hacer este proyecto colaborativo, pero no sé muy bien cómo funciona eso".
 - **L9** (user, license choice): "MIT"
+- **L10** T6 verification: independent verifier (second attempt, after the first died on provider quota) found R47, R48 and the L7 advisories met. Native review of T6 did not complete: first on provider quota, then the reliability reviewer exhausted its output budget without a verdict. User: "Dejarlo así y seguir con T7". LICENSE and CONTRIBUTING.md committed in 19ffbba.
