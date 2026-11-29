@@ -40,7 +40,7 @@ App layer, backups (T3):
 
 UI layer (T8):
 
-- Feature folders in `src`: `accounts`, `categories`; `shared` holds the money helpers (`money.ts`: es-ES EUR formatting, string-based parsing to cents), the Spanish error messages by `ApiErrorCode` (`errors.ts`, one `Record`, so a new code must get a message), the accessible `Dialog` and small hooks/parts. The visual spec is `design/v1-views/01-sidebar-ledger.html`; styles are plain CSS files (`src/shared/ui.css`, `src/App.css`), never inline `style` attributes.
+- Feature folders in `src`: `accounts`, `categories`; `shared` holds the money helpers (`money.ts`: es-ES EUR formatting, string-based parsing to cents), the Spanish error messages by `ApiErrorCode` (`errors.ts`, one `Record`, so a new code must get a message), the accessible `Dialog` and small hooks/parts. The visual spec is `design/v1-views/01-sidebar-ledger.html` and the design system derived from it (tokens, typography, components and their hard rules) is `design/system.md`; styles are plain CSS files (`src/shared/ui.css`, `src/App.css`), never inline `style` attributes.
 - The Cuentas total counts active accounts only; archived accounts can be unarchived or edited, not adjusted. Editing an account is confirmed in a second dialog step (spec §5).
 - Verified at runtime: the Cuentas and Categorías views were run in the Tauri window with the debug build.
 
@@ -118,6 +118,7 @@ Structure:
 - `src-tauri` — Tauri 2 app crate (`contaman`), depends on `contaman-core`.
 - `src` — React + TypeScript frontend (Vite, tests with vitest + Testing Library); `src/api` is the typed wrapper over the Tauri commands.
 - `scripts` — plain ESM Node scripts of the release commands (`release-prepare.mjs`, `check-versions.mjs`, shared helpers in `versions.mjs`, vitest tests next to them); they import nothing outside `node:` and have no dependency of their own.
+- The conventions the code follows (TypeScript, React, CSS, Rust, tests, language, the spec-first rule) are in `docs/code-style.md`.
 
 ## Commands
 

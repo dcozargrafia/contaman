@@ -15,7 +15,7 @@ Please do not paste personal data or real amounts; use made-up account names and
 ## Propose a change
 
 1. Fork the repository and branch from `main` with a descriptive name (`fix/csv-quoting`, `feat/account-notes`).
-2. Make the change. Use `pnpm`, not npm.
+2. Make the change. Use `pnpm`, not npm. Follow [docs/code-style.md](docs/code-style.md) for the conventions the code already follows. Follow [design/system.md](design/system.md) when you touch a screen: tokens, typography, components and the rules they obey.
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/), like the existing history (`feat(ui): …`, `fix(core): …`, `docs: …`).
 4. Open a pull request against `main` and fill in `.github/pull_request_template.md`: what and why, the spec rules touched, how you tested it, and its checklist.
 5. If the change is visible to the user, add one line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md). The release procedure (`pnpm release:prepare`, see [Releasing (maintainers)](#releasing-maintainers)) moves those lines into the section of the new version.
@@ -45,7 +45,7 @@ See the [README](README.md#run-and-develop) for the requirements.
 
 ## Rules to respect
 
-- [docs/spec.md](docs/spec.md) is the source of truth. Business rules are referenced by ID (R1…R48). If your change alters behavior, say which rule it touches and update the spec in the same pull request. If the spec is silent or wrong, open an issue first.
+- [docs/spec.md](docs/spec.md) is the source of truth. Business rules are referenced by ID (R1…R57). If your change alters behavior, say which rule it touches and update the spec in the same pull request. If the spec is silent or wrong, open an issue first.
 - Accounts and categories are archived, never deleted (R4, R6).
 - Amounts are integer cents, never floats (R2).
 - Transfers are excluded from the monthly summary (R14).
