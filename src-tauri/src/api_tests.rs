@@ -102,16 +102,32 @@ fn every_core_error_has_its_own_stable_code() {
             CoreError::BackupIo(std::io::Error::other("secret path")),
             "backup_io",
         ),
+        (
+            CoreError::PreMigrationBackup(Box::new(CoreError::BackupIo(std::io::Error::other(
+                "secret path",
+            )))),
+            "premigration_backup",
+        ),
+        (
+            CoreError::MigrationFailed(Box::new(CoreError::BackupIo(std::io::Error::other(
+                "secret path",
+            )))),
+            "migration_failed",
+        ),
     ];
     for (error, code) in cases {
         let message = error.to_string();
         let sent = to_json(&ApiError::from(error));
         assert_eq!(sent["code"], code);
         // Codes that hide a detail (paths, SQL) send a fixed message instead.
-        if code != "backup_io" {
-            assert_eq!(sent["message"], message);
-        } else {
+        let hides_detail = matches!(
+            code,
+            "backup_io" | "premigration_backup" | "migration_failed"
+        );
+        if hides_detail {
             assert!(!sent["message"].as_str().unwrap().contains("secret path"));
+        } else {
+            assert_eq!(sent["message"], message);
         }
     }
 }
@@ -577,6 +593,70 @@ fn startup_creates_the_data_directory_and_the_database_file() {
     let _state = AppState::open(&data_dir, &dir.path().join("config"), TODAY);
 
     assert!(data_dir.join("contaman.db").is_file());
+}
+
+#[test]
+fn startup_copies_an_older_database_before_migrating_it() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let data = dir.path().join("data");
+    std::fs::create_dir_all(&data).expect("data dir");
+    downgrade_to_v1(&data.join("contaman.db"));
+
+    let state = AppState::open(&data, &dir.path().join("config"), TODAY);
+    let (_app, window) = app_with(state);
+    let accounts = invoke(&window, "list_accounts", json!({ "listing": "all" }));
+
+    assert_eq!(accounts, Ok(json!([])));
+    assert!(
+        data.join("contaman-premigration-v1-to-v3-2026-03-14.db")
+            .is_file()
+    );
+}
+
+#[test]
+fn a_failed_pre_migration_copy_is_reported_and_leaves_the_database_alone() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let data = dir.path().join("data");
+    std::fs::create_dir_all(&data).expect("data dir");
+    let database = data.join("contaman.db");
+    downgrade_to_v1(&database);
+    // A directory where the copy is built makes SQLite refuse to write it.
+    std::fs::create_dir(data.join("contaman-premigration-v1-to-v3-2026-03-14.db.tmp"))
+        .expect("blocker");
+    let before = std::fs::read(&database).expect("read the database");
+
+    let state = AppState::open(&data, &dir.path().join("config"), TODAY);
+    let (_app, window) = app_with(state);
+    let error = invoke(&window, "list_accounts", json!({ "listing": "all" })).expect_err("fails");
+
+    assert_eq!(error["code"], "premigration_backup");
+    assert!(
+        !error["message"]
+            .as_str()
+            .unwrap()
+            .contains(path_text(&data))
+    );
+    assert_eq!(
+        std::fs::read(&database).expect("read the database"),
+        before,
+        "the database file is unchanged"
+    );
+}
+
+/// Turns the database at `path` into a v1 file (before the unique-name keys), as an older
+/// contaman left it.
+fn downgrade_to_v1(path: &Path) {
+    let db = contaman_core::Database::open(path).expect("database opens");
+    db.connection()
+        .execute_batch(
+            "DROP INDEX accounts_name_key; DROP INDEX categories_name_key;
+             ALTER TABLE accounts DROP COLUMN name_key;
+             ALTER TABLE categories DROP COLUMN name_key;",
+        )
+        .expect("schema downgraded");
+    db.connection()
+        .pragma_update(None, "user_version", 1)
+        .expect("version set");
 }
 
 #[test]

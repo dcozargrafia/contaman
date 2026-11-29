@@ -15,15 +15,16 @@ const DB_FILE: &str = "contaman.db";
 /// Managed Tauri state. One `Database` behind a `Mutex`: its operations take `&mut self`
 /// and the app has a single user, so serializing commands costs nothing.
 ///
-/// Opening can fail (unwritable directory, a file from a newer contaman). Panicking in
-/// `setup` would close a GUI app with nothing on screen, and a native dialog would need a
-/// plugin. So the failure is kept here instead: the window still opens and every command
-/// answers with a `startup_failed` error the UI can show, besides the log on stderr.
+/// Opening can fail (unwritable directory, a file from a newer contaman, a database that
+/// could not be copied before migrating). Panicking in `setup` would close a GUI app with
+/// nothing on screen, and a native dialog would need a plugin. So the failure is kept here
+/// instead: the window still opens and every command answers with the error the UI can show
+/// `startup_failed`, or `premigration_backup`/`migration_failed`), besides the log on stderr.
 ///
 /// The backup folder lives in a settings file in the config directory, not in the database
 /// (L3). It is read once at startup and kept here; the file is rewritten when it changes.
 pub struct AppState {
-    database: Result<Mutex<Database>, String>,
+    database: Result<Mutex<Database>, ApiError>,
     /// `None` when the config directory could not be located: the folder then lasts only
     /// for this run.
     settings_path: Option<PathBuf>,
@@ -45,12 +46,12 @@ impl AppState {
         let database = std::fs::create_dir_all(data_dir)
             .map_err(|err| {
                 eprintln!("contaman: cannot create the data directory: {err}");
-                "the data directory could not be created".to_string()
+                ApiError::startup_failed("the data directory could not be created")
             })
             .and_then(|()| {
-                Database::open(data_dir.join(DB_FILE)).map_err(|err| {
-                    eprintln!("contaman: cannot open the database: {err}");
-                    startup_message(&err)
+                Database::open_upgrading(data_dir.join(DB_FILE), today).map_err(|error| {
+                    eprintln!("contaman: cannot open the database: {error}");
+                    startup_error(error)
                 })
             })
             .map(Mutex::new);
@@ -78,7 +79,9 @@ impl AppState {
     pub fn unavailable(reason: impl std::fmt::Display) -> Self {
         eprintln!("contaman: cannot locate the data directory: {reason}");
         Self {
-            database: Err("the data directory could not be located".to_string()),
+            database: Err(ApiError::startup_failed(
+                "the data directory could not be located",
+            )),
             settings_path: None,
             backups: Mutex::new(BackupState::default()),
         }
@@ -173,21 +176,21 @@ impl AppState {
         &self,
         operation: impl FnOnce(&mut Database) -> Result<T, CoreError>,
     ) -> Result<T, ApiError> {
-        let database = self
-            .database
-            .as_ref()
-            .map_err(|message| ApiError::startup_failed(message.clone()))?;
+        let database = self.database.as_ref().map_err(|error| error.clone())?;
         let mut database = database.lock().map_err(|_| ApiError::internal())?;
         Ok(operation(&mut database)?)
     }
 }
 
-/// Only an unsupported schema version is something the user can act on (update the app);
-/// any other failure keeps the generic text, the detail went to the log.
-fn startup_message(error: &CoreError) -> String {
-    match error {
-        CoreError::UnsupportedSchemaVersion { .. } => error.to_string(),
-        _ => "the database could not be opened".to_string(),
+/// The error every command answers with when the database did not open. The two cases the
+/// user can act on keep their own code; any other failure keeps the generic text, the detail
+/// went to the log.
+fn startup_error(error: CoreError) -> ApiError {
+    match &error {
+        CoreError::UnsupportedSchemaVersion { .. } => ApiError::startup_failed(error.to_string()),
+        CoreError::PreMigrationBackup(detail) => ApiError::premigration_backup(detail),
+        CoreError::MigrationFailed(detail) => ApiError::migration_failed(detail),
+        _ => ApiError::startup_failed("the database could not be opened"),
     }
 }
 

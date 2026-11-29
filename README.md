@@ -75,6 +75,8 @@ The release workflow needs two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (
 
 The SQLite database is `contaman.db` in the app data directory of the OS (on macOS `~/Library/Application Support/com.contaman.app/`). It is created on first launch.
 
+Before a new version migrates an older database, the app copies it, as it is, next to it in the same directory: `contaman-premigration-v<from>-to-v<to>-YYYY-MM-DD.db` (`-N` for a second copy of the same day). The 3 newest copies are kept and older ones are deleted; no other file is touched. If the copy cannot be made, the app does not migrate and shows an error, and the database is left exactly as it was. These copies are not listed in Copias and the daily backup retention never deletes them, so keep that directory if you want to keep them.
+
 ## Structure
 
 - `crates/core` — `contaman-core`: domain rules and data access (SQLite via `rusqlite`), no dependency on Tauri or React.

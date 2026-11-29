@@ -155,6 +155,13 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R52.** Inicio has a "Estado" panel with the update notice of R47–R48, which is shown only there and not as a banner in the other views, and the backup status: the state of the last automatic backup (R22), or the warning of R25 with a way to choose the folder (R23). Every other view keeps showing the fixed warning of R25 while no folder is chosen. The version of R45 stays in the sidebar foot.
 - **R53.** The `N` shortcut (R35–R36) keeps working from every view, Inicio included.
 
+**Backup before migrating**
+
+- **R54.** When the app starts and the database it opens still needs a migration (the file's schema version is older than the app's), the app first makes a copy of the database exactly as it is, and only then migrates. A brand-new database (no file yet, or a file with no table) is not copied, and neither is a file written by a newer contaman.
+- **R55.** The copy is a consistent copy made with SQLite's online backup (R27). It is named `contaman-premigration-v<from>-to-v<to>-YYYY-MM-DD.db` (`-N`, N ≥ 2, when that name is already taken) with today's local date, and it is written next to the database in the app data directory, never in the backup folder (R23): that folder may not be chosen yet, or may be unplugged, exactly when the data must not be touched. It is not a backup of R22–R24: the Copias view does not list it and the daily retention never deletes it.
+- **R56.** contaman keeps the 3 newest pre-migration copies and deletes older ones. It never deletes any other file, and a copy it cannot delete is left in place without failing startup (as R39).
+- **R57.** If the pre-migration copy cannot be made, the app does not migrate and does not open the data: it reports an error that says so, the data has not changed, and the database file stays exactly as it was. A migration that fails after the copy keeps rolling back as before; its error says that a copy was saved before migrating, and the copy stays next to the database.
+
 ## 5. Screens / views (functional level)
 
 - **Inicio (start view), first in the sidebar and the view the app opens on:** the app name, today's local date written out in Spanish, the quick actions of R49 and a "Estado" panel with the update notice and the backup status (R49–R53). It never shows balances, amounts or movement details (R50).
@@ -164,6 +171,7 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **Monthly summary:** summary for a selected month as described in R13–R15. Since v1.3, choosing a category opens Movimientos filtered by that month and category (R43).
 - **Account statement (v1.2):** opened from the accounts view for one account, active or archived. It shows the account's name and the lines of R28–R31: date, type, the other account for a transfer, the concepto (the movement note), the amount with its sign and the balance after the line, starting from the opening balance. The user can go back to the accounts view.
 - **Copias (backups) view:** choose the backup folder, see the available backups, and restore one after confirming (R23, R26). While no folder is chosen, the fixed warning of R25 is visible in the app: inside Inicio's status panel and as a banner at the top of every other view (R52).
+- **Backup before migrating (startup):** when the database needs a migration, the app copies it before opening it (R54–R57). If the copy fails, no view can load the data and the app shows the message of R57, because the database file has not been changed.
 - **Version and updates (v1.3):** the app version is visible in the UI (R45). On start, when a newer version exists, a notice in Inicio's status panel offers "Actualizar ahora" or "Más tarde" (R47–R48, R52).
 
 No further UI details are specified in v1.
@@ -225,6 +233,12 @@ Shipped. Merged in PR #7. Rules R38–R48.
 In progress (branch feat/inicio). Rules R49–R53.
 
 - **A start view that shows no amounts:** the app opens on Inicio, with quick actions (new gasto, new ingreso, new transferencia and the movements of the current month) and one status panel for the update notice and the backups, so opening the app never shows balances.
+
+### Backup before migrating (in progress)
+
+In progress (branch feat/backup-before-migrate, stacked on feat/inicio). Rules R54–R57.
+
+- **A copy before any migration:** changing the schema is the riskiest moment for the data, and since v1.3 updates install with one click (R47–R48), a wrong migration would reach the real database of every user. Before migrating, the app copies the database next to itself (the 3 newest copies kept); if the copy fails it does not migrate and says so.
 
 ### v1.4 — MCP server
 
