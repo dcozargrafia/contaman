@@ -614,7 +614,7 @@ fn startup_copies_an_older_database_before_migrating_it() {
 }
 
 #[test]
-fn a_failed_pre_migration_copy_is_reported_and_leaves_the_database_alone() {
+fn a_failed_pre_migration_copy_is_reported_and_no_migration_runs() {
     let dir = tempfile::tempdir().expect("temp dir");
     let data = dir.path().join("data");
     std::fs::create_dir_all(&data).expect("data dir");
@@ -639,7 +639,8 @@ fn a_failed_pre_migration_copy_is_reported_and_leaves_the_database_alone() {
     assert_eq!(
         std::fs::read(&database).expect("read the database"),
         before,
-        "the database file is unchanged"
+        "no migration ran, so the file is not rewritten (this fixture has no -wal frames \
+         left, so closing the connection checkpoints nothing)"
     );
 }
 

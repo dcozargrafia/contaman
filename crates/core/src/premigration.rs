@@ -97,8 +97,8 @@ fn copies_in(dir: &Path) -> Result<Vec<Copy>, Error> {
 }
 
 /// Copies the database at `path`, open as `conn` and not yet written to, next to itself before
-/// it is migrated from version `from` (R54–R57), then keeps only the newest copies (R56).
-/// `date` is the caller's local date (`YYYY-MM-DD`, already validated).
+/// it is migrated from version `from` (R54–R57), then keeps that copy and the newest others up
+/// to `KEPT_COPIES` (R56). `date` is the caller's local date (`YYYY-MM-DD`, already validated).
 ///
 /// The copy is built under a temporary name and renamed, so a failure never leaves a
 /// half-written file that looks like a copy (the same care as `create_backup`).
@@ -112,7 +112,8 @@ pub(crate) fn copy_before_migrating(
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let taken: Vec<usize> = copies_in(dir)?
+    let taken: Vec<usize> = copies_in(dir)
+        .map_err(failed)?
         .into_iter()
         .filter(|copy| copy.from == from && copy.to == SCHEMA_VERSION && copy.date == date)
         .map(|copy| copy.sequence)
@@ -128,7 +129,7 @@ pub(crate) fn copy_before_migrating(
     }
     result.map_err(failed)?;
     fs::rename(&temporary, dir.join(&name)).map_err(|err| failed(err.into()))?;
-    prune(dir);
+    prune(dir, &name);
     Ok(dir.join(name))
 }
 
@@ -137,10 +138,12 @@ fn failed(error: Error) -> Error {
     Error::PreMigrationBackup(Box::new(error))
 }
 
-/// Deletes the pre-migration copies older than the newest `KEPT_COPIES` (R56). Best effort,
-/// like the backup retention of R39: a copy that cannot be deleted is left in place and never
-/// fails startup.
-fn prune(dir: &Path) {
+/// Deletes the pre-migration copies older than the newest `KEPT_COPIES` (R56), always keeping
+/// the copy `made` just now: its date can be older than the others (a clock set back), and a
+/// retention by date alone would then delete exactly the copy the data is protected by. Best
+/// effort, like the backup retention of R39: a copy that cannot be deleted is left in place and
+/// never fails startup.
+fn prune(dir: &Path, made: &str) {
     let copies = match copies_in(dir) {
         Ok(copies) => copies,
         Err(error) => {
@@ -148,8 +151,13 @@ fn prune(dir: &Path) {
             return;
         }
     };
-    let extra = copies.len().saturating_sub(KEPT_COPIES);
-    for copy in copies.into_iter().take(extra) {
+    // Oldest first, the new copy left out so it can never be one of the deleted ones.
+    let others: Vec<Copy> = copies
+        .into_iter()
+        .filter(|copy| copy.file_name != made)
+        .collect();
+    let extra = others.len().saturating_sub(KEPT_COPIES - 1);
+    for copy in others.into_iter().take(extra) {
         if let Err(error) = fs::remove_file(dir.join(&copy.file_name)) {
             eprintln!(
                 "contaman: could not delete the old pre-migration copy {}: {error}",

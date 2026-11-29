@@ -319,15 +319,26 @@ impl Database {
 }
 
 /// Copies an existing file that still needs migrations before anything writes to it (R54),
-/// and tells whether it did. Version 0 is a brand-new file and a newer version is refused by
-/// `migrate`, so neither has migrations to protect.
+/// and tells whether it did. Only a file with no table at all is brand new; a newer version is
+/// refused by `migrate`. So neither has migrations to protect.
 fn copy_if_pending(conn: &Connection, path: &Path, today: &str) -> Result<bool, Error> {
     let version: usize = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version == 0 || version >= SCHEMA_VERSION {
+    if version >= SCHEMA_VERSION || (version == 0 && !has_tables(conn)?) {
         return Ok(false);
     }
     premigration::copy_before_migrating(conn, path, version, today)?;
     Ok(true)
+}
+
+/// Whether the file holds any table, the sign that version 0 still has data to protect: a file
+/// can hold tables without a recorded `user_version`.
+fn has_tables(conn: &Connection) -> Result<bool, Error> {
+    let tables: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'",
+        [],
+        |row| row.get(0),
+    )?;
+    Ok(tables > 0)
 }
 
 /// Applies the migrations newer than the file's `user_version`, atomically.
@@ -1040,9 +1051,49 @@ mod tests {
     fn a_new_database_is_not_copied_before_migrating() {
         let dir = TempDir::new().unwrap();
 
-        Database::open_upgrading(dir.path().join("contaman.db"), "2026-03-05").unwrap();
+        let db = Database::open_upgrading(dir.path().join("contaman.db"), "2026-03-05").unwrap();
 
+        // A file with no table holds nothing to protect (R54), so it is migrated directly.
         assert!(pre_migration_copies(dir.path()).is_empty());
+        assert_eq!(pragma_i64(&db, "user_version"), 3);
+    }
+
+    #[test]
+    fn a_file_with_tables_and_no_recorded_version_is_copied_before_migrating() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        // Tables but no `user_version`: not a brand-new file, so its data is copied first (R54).
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE accounts (id INTEGER PRIMARY KEY)")
+            .unwrap();
+        conn.execute("INSERT INTO accounts (id) VALUES (1)", [])
+            .unwrap();
+        drop(conn);
+
+        let result = Database::open_upgrading(&path, "2026-03-05");
+
+        // The v1 schema cannot be created over existing tables, so the migration fails: the
+        // copy made before it is what keeps the data.
+        assert!(matches!(result, Err(Error::MigrationFailed(_))));
+        assert_eq!(
+            pre_migration_copies(dir.path()),
+            ["contaman-premigration-v0-to-v3-2026-03-05.db"]
+        );
+        let copy = Connection::open_with_flags(
+            dir.path()
+                .join("contaman-premigration-v0-to-v3-2026-03-05.db"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        assert_eq!(
+            copy.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        let rows: i64 = copy
+            .query_row("SELECT COUNT(*) FROM accounts", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(rows, 1);
     }
 
     #[test]
@@ -1076,8 +1127,34 @@ mod tests {
         assert!(pre_migration_copies(dir.path()).is_empty());
     }
 
+    #[cfg(unix)]
     #[test]
-    fn a_failing_copy_leaves_the_file_unmigrated_and_byte_identical() {
+    fn a_failure_to_list_the_copies_reports_the_pre_migration_backup() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        v1_file(&path);
+        // Execute-only: SQLite still opens the database by its name, but listing the directory
+        // to find the copies already there fails (EACCES), before anything is copied.
+        let original = std::fs::metadata(dir.path()).unwrap().permissions();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o111)).unwrap();
+        let listing_fails = std::fs::read_dir(dir.path()).is_err();
+        let result = Database::open_upgrading(&path, "2026-03-05");
+        std::fs::set_permissions(dir.path(), original).unwrap();
+        // Running as root reads the directory anyway, so there is no failure to report.
+        if !listing_fails {
+            eprintln!("skipped: this user can list a 0o111 directory (running as root?)");
+            return;
+        }
+
+        assert!(matches!(result, Err(Error::PreMigrationBackup(_))));
+        assert_eq!(version_of(&path), 1, "no migration ran");
+        assert!(pre_migration_copies(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn a_failing_copy_leaves_the_data_unmigrated_and_unchanged() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("contaman.db");
         v1_file(&path);
@@ -1092,13 +1169,61 @@ mod tests {
         let result = Database::open_upgrading(&path, "2026-03-05");
 
         assert!(matches!(result, Err(Error::PreMigrationBackup(_))));
+        // This fixture is not in WAL mode, so no checkpoint can rewrite the file on close; the
+        // bytes are extra evidence here, the rule is that no migration ran (R57).
         assert_eq!(
             std::fs::read(&path).unwrap(),
             before,
-            "the database file is unchanged"
+            "no migration ran, so the file was not rewritten"
         );
         assert_eq!(version_of(&path), 1, "no migration ran");
         assert!(pre_migration_copies(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn the_copy_holds_rows_that_were_only_in_the_wal_sidecar() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        // A v1 file in WAL mode whose last row is committed only into the -wal sidecar: the
+        // writer stays open, so the row is never checkpointed into the main file.
+        let writer = Connection::open(&path).unwrap();
+        writer.pragma_update(None, "journal_mode", "WAL").unwrap();
+        writer.execute_batch(V1_SQL).unwrap();
+        writer.pragma_update(None, "user_version", 1).unwrap();
+        writer
+            .execute_batch("INSERT INTO accounts (name, opening_balance) VALUES ('Bank', 100);")
+            .unwrap();
+        let wal = dir.path().join("contaman.db-wal");
+        assert!(
+            wal.metadata().unwrap().len() > 0,
+            "the row sits in the -wal sidecar"
+        );
+
+        let db = Database::open_upgrading(&path, "2026-03-05").unwrap();
+
+        assert_eq!(
+            pre_migration_copies(dir.path()),
+            ["contaman-premigration-v1-to-v3-2026-03-05.db"]
+        );
+        let copy = Connection::open_with_flags(
+            dir.path()
+                .join("contaman-premigration-v1-to-v3-2026-03-05.db"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        assert_eq!(
+            copy.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        let (name, opening): (String, i64) = copy
+            .query_row("SELECT name, opening_balance FROM accounts", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((name.as_str(), opening), ("Bank", 100));
+        assert_eq!(pragma_i64(&db, "user_version"), 3);
+        drop(writer);
     }
 
     #[test]
@@ -1156,6 +1281,34 @@ mod tests {
             [
                 "contaman-premigration-v1-to-v3-2026-03-05-2.db",
                 "contaman-premigration-v1-to-v3-2026-03-05.db",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_copy_just_made_is_kept_even_when_the_others_carry_later_dates() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("contaman.db");
+        // Three copies dated after today, as a clock set back leaves them: date order alone
+        // would make the copy made now the oldest and delete it (R56).
+        for day in [10, 11, 12] {
+            std::fs::write(
+                dir.path()
+                    .join(format!("contaman-premigration-v1-to-v3-2026-03-{day}.db")),
+                "an older copy",
+            )
+            .unwrap();
+        }
+        v1_file(&path);
+
+        Database::open_upgrading(&path, "2026-03-05").unwrap();
+
+        assert_eq!(
+            pre_migration_copies(dir.path()),
+            [
+                "contaman-premigration-v1-to-v3-2026-03-05.db",
+                "contaman-premigration-v1-to-v3-2026-03-11.db",
+                "contaman-premigration-v1-to-v3-2026-03-12.db",
             ]
         );
     }
