@@ -15,6 +15,7 @@ import MovementsView from "./movements/MovementsView";
 import QuickEntryDialog from "./movements/QuickEntryDialog";
 import { useLoad } from "./shared/useLoad";
 import SummaryView from "./summary/SummaryView";
+import UpdateNotice from "./updates/UpdateNotice";
 
 type ViewId = "accounts" | "movements" | "summary" | "categories" | "backups";
 type BackupsProps = ComponentProps<typeof BackupsView>;
@@ -129,6 +130,7 @@ export default function App() {
         </div>
       </nav>
       <main>
+        <UpdateNotice />
         {status.status === "ready" && status.data.folder === null && (
           <BackupWarning onGoToBackups={() => goTo("backups")} />
         )}

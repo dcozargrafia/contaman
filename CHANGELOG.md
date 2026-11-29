@@ -9,6 +9,7 @@ All notable changes to contaman are documented here. The format follows [Keep a 
 - Movimientos exports the filtered rows to a CSV file for Spanish spreadsheets (`;` separator, decimal comma) (R41–R42).
 - Choosing a category in Resumen opens Movimientos filtered by that month and category (R43).
 - The app version is shown in the sidebar (R45).
+- Automatic updates: on start the app checks GitHub Releases and, if a newer version exists, offers "Actualizar ahora" or "Más tarde"; it installs only after the choice, and only a package signed with the project's key (R47–R48).
 - Versions and releases: each version has a changelog entry and a GitHub release with the `.dmg` built by CI (R46).
 
 ### Changed
@@ -21,10 +22,6 @@ All notable changes to contaman are documented here. The format follows [Keep a 
 - Account and category names made only of combining marks are rejected (R38).
 - A failed deletion of an old backup no longer fails the new backup (R39).
 - Restoring a backup checks its foreign keys first and rejects an inconsistent one before touching the current data (R40).
-
-### Pending
-
-- Automatic updates on start (R47–R48), to be added before the release.
 
 ## [1.2.0] - 2026-11-28
 

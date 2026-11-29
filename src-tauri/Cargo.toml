@@ -21,6 +21,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Native folder picker, called from Rust only (the UI needs no plugin permission).
 tauri-plugin-dialog = "2"
+# Checks GitHub Releases and installs a signed update; driven from Rust only (the UI needs no
+# plugin permission, like the dialog plugin).
+tauri-plugin-updater = "2"
 # Local calendar date for the daily backup (std has none). `clock` only: no default features.
 # Chosen over `time`, whose local offset lookup is unsound/refused in multi-threaded programs.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

@@ -289,3 +289,9 @@ td.barcell {
 .linkbtn:hover {
   text-decoration-color: currentColor;
 }
+
+/* Update notice: same banner as the backup warning, with its two buttons side by side. */
+.warning .actions {
+  display: flex;
+  gap: 8px;
+}

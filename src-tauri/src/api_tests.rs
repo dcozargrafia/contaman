@@ -826,3 +826,30 @@ fn a_failed_export_write_is_reported_without_the_path() {
     assert_eq!(sent["code"], "export_io");
     assert!(!sent["message"].as_str().unwrap().contains("secret-folder"));
 }
+
+#[test]
+fn an_update_found_serializes_to_the_shape_of_the_contract() {
+    let info = crate::dto::UpdateInfo {
+        version: "1.4.0".into(),
+        notes: Some("- Novedad de ejemplo".into()),
+    };
+
+    assert_eq!(to_json(&info), contract()["updateInfo"]);
+}
+
+#[test]
+fn update_failures_have_their_own_codes_and_hide_the_detail() {
+    let check = to_json(&ApiError::update_check(
+        &"https://secret.example/latest.json",
+    ));
+    let install = to_json(&ApiError::update_install(
+        &"signature mismatch at /secret/path",
+    ));
+
+    assert_eq!(check["code"], "update_check");
+    assert_eq!(install["code"], "update_install");
+    for sent in [check, install] {
+        let message = sent["message"].as_str().unwrap();
+        assert!(!message.contains("secret"));
+    }
+}

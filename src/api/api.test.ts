@@ -8,6 +8,7 @@ import {
   archiveAccount,
   archiveCategory,
   backupStatus,
+  checkUpdate,
   chooseBackupFolder,
   createAccount,
   createCategory,
@@ -16,6 +17,7 @@ import {
   editAccount,
   editCategory,
   editMovement,
+  installUpdate,
   listAccounts,
   listBackups,
   listCategories,
@@ -35,6 +37,7 @@ import type {
   Category,
   Movement,
   MonthlySummary,
+  UpdateInfo,
 } from "./types";
 
 const invoke = vi.hoisted(() => vi.fn());
@@ -264,4 +267,19 @@ it("rejects with code unknown when the failure is not a contaman error", async (
     code: "unknown",
     message: "invalid args `year` for command `monthly_summary`",
   });
+});
+
+it("update info matches the JSON the Rust command produces", async () => {
+  const info: UpdateInfo = { version: "1.4.0", notes: "- Novedad de ejemplo" };
+  expect(info).toEqual(contract.updateInfo);
+
+  invoke.mockResolvedValue(contract.updateInfo);
+  await expect(checkUpdate()).resolves.toEqual(info);
+  expect(invoke).toHaveBeenCalledWith("check_update", {});
+});
+
+it("installs the update through its command", async () => {
+  await installUpdate();
+
+  expect(invoke).toHaveBeenCalledWith("install_update", {});
 });

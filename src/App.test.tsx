@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import * as api from "./api";
+import { version } from "../package.json";
 import App from "./App";
 
 vi.mock("./api", async (importOriginal) => ({
@@ -12,6 +13,7 @@ vi.mock("./api", async (importOriginal) => ({
   monthlySummary: vi.fn(),
   chooseBackupFolder: vi.fn(),
   backupStatus: vi.fn(),
+  checkUpdate: vi.fn(),
 }));
 
 const WARNING =
@@ -25,6 +27,7 @@ const noFolder: api.BackupStatus = {
 };
 
 beforeEach(() => {
+  vi.mocked(api.checkUpdate).mockResolvedValue(null);
   vi.mocked(api.backupStatus).mockResolvedValue({
     ...noFolder,
     folder: "/Volumes/disco/contaman",
@@ -185,5 +188,5 @@ it("forgets the Movimientos filters after leaving the view", async () => {
 it("shows the app version in the sidebar", () => {
   render(<App />);
 
-  expect(screen.getByText("contaman 1.3.0")).toBeTruthy();
+  expect(screen.getByText(`contaman ${version}`)).toBeTruthy();
 });

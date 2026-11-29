@@ -55,8 +55,17 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "createUpdaterArtifacts": true,
     "macOS": {
       "signingIdentity": "-"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZCMUI3MUQ4QkYzNTM0Q0IKUldUTE5EVy8ySEViYTIrMVJqU0pvejMzUlZGOW8rL3dBSWMzN2cxREMveFA1L0NYQXFtc210eW4K",
+      "endpoints": [
+        "https://github.com/dcozargrafia/contaman/releases/latest/download/latest.json"
+      ]
     }
   }
 }

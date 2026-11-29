@@ -19,7 +19,7 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 - [x] T2 — S2 — writer (Risk: item 1, restore validation) — commit: 6fdd80a
 - [x] T3 — S3 — writer — commit: 3fb90b9
 - [x] T4 — S4 — writer — commit: 002182a
-- [ ] T5 — S5 — writer (Risk: item 5, versioning and release workflow) — commit: pending
+- [x] T5 — S5 — writer (Risk: item 5, versioning and release workflow) — commit: 43f4031
 - [ ] T6 — S6 — writer (Risk: items 2, 5, updater signing and permissions) — commit: pending
 - [ ] T7 — S7 — parent audit + Dani's go (Risk: item 2, publishing) — commit: none
 
@@ -30,3 +30,5 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 - **L3** Earlier decision (user, 2026-11-29, PR #6): "anótalo para la v1.3 haremos el repo público"
 - **L4** (user, CSV details): "Esas columnas, Importe con signo (Recomendado)" for columns Fecha, Tipo, Cuenta, Cuenta destino, Categoría, Concepto, Importe; "dd/mm/aaaa (Recomendado)"; "Diálogo Guardar como (Recomendado)"; "Sí (Recomendado)" to a UTF-8 BOM.
 - **L5** Slice boundary: feat/v1.3 passed ~400 authored lines at 3fb90b9 (T1–T3); T4 onwards starts the next review slice.
+- **L6** (user, signing key): "vale ya la he generado" — Dani generated the updater key pair with `pnpm tauri signer generate -w ~/.tauri/contaman.key`; the public key goes in tauri.conf.json, the private key and its password only in the GitHub secrets TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+- **L7** Native review of T5 (approved) advisories folded into T6: R1-001 pin third-party actions to full commit SHAs; R1-002 checkout with persist-credentials: false and build steps without write permission (separate publish job or job-level permissions); R2-001/R3-001 the sidebar version test must derive the expected version from package.json instead of hardcoding 1.3.0.

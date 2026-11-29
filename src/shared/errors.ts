@@ -29,6 +29,10 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   settings_io: "No se pudo guardar la configuración",
   export_io:
     "No se pudo guardar el archivo CSV. Comprueba que tienes acceso a esa carpeta",
+  // A failed check is never shown (R47); the message exists because every code needs one.
+  update_check: "No se pudo comprobar si hay una versión nueva",
+  update_install:
+    "No se pudo instalar la actualización. Inténtalo de nuevo más tarde",
   startup_failed:
     "La base de datos no se pudo abrir. Cierra contaman y vuelve a abrirlo",
   internal: "Error interno. Inténtalo de nuevo",

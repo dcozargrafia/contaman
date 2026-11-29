@@ -19,7 +19,7 @@ Tauri 2 + React + TypeScript + SQLite. Domain rules and data access live in a Ru
 
 The app is not signed or notarized (no paid Apple Developer account), so macOS warns the first time you open it.
 
-1. Build the installer: `pnpm tauri build` (or `pnpm tauri build --bundles dmg` for the `.dmg` only). It needs the requirements listed below.
+1. Build the installer: `pnpm tauri build --bundles dmg --config '{"bundle":{"createUpdaterArtifacts":false}}'`. It needs the requirements listed below. (Without the `--config` part the build also creates the signed update package and fails unless `TAURI_SIGNING_PRIVATE_KEY` is set; only the release workflow has that key.)
 2. The `.dmg` is created at `target/release/bundle/dmg/contaman_<version>_<arch>.dmg` (for example `contaman_0.1.0_aarch64.dmg`).
 3. Open the `.dmg` and drag contaman to the Applications folder.
 4. Open contaman from Applications once. macOS blocks it: click Done. Then open System Settings → Privacy & Security, scroll to Security, click **Open Anyway** next to the contaman message and confirm with your password. You only need to do this once. On macOS 14 and earlier, right-click → Open also works; since macOS 15 (Sequoia) Control-click no longer overrides Gatekeeper ([Apple Support: Safely open apps on your Mac](https://support.apple.com/en-us/102445)).
@@ -59,7 +59,13 @@ The version is in `package.json` (also read by `src-tauri/tauri.conf.json`), rep
 git tag v1.3.0 && git push origin v1.3.0
 ```
 
-`.github/workflows/release.yml` checks that the tag matches `package.json`, builds the `.dmg` on macOS and publishes it in a GitHub release with the changelog section as notes.
+`.github/workflows/release.yml` checks that the tag matches `package.json`, builds the `.dmg` and the signed update package on macOS, and a second job publishes them in a GitHub release (with `latest.json`, the manifest the app reads, and the changelog section as notes).
+
+## Updates
+
+On start the app looks for a newer version in the GitHub releases of this repository (the repository must be public for the app to read them). If there is one, a notice offers **Actualizar ahora** or **Más tarde**; the app never installs by itself. The update is a package signed with the project's own key, and the app installs only one whose signature verifies. If the check fails (no network, no release yet), nothing is shown. The first install is still manual, through the `.dmg` and Gatekeeper as described in Install; after that, updates replace the app in place.
+
+The release workflow needs two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (the content of the private key file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `src-tauri/tauri.conf.json`. The private key is never committed.
 
 ## Data
 
