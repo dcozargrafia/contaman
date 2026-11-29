@@ -133,3 +133,7 @@ export const listBackups = () => call<BackupInfo[]>("list_backups");
 /** Resolves to the copy of the current data that was saved before the restore. */
 export const restoreBackup = (fileName: string) =>
   call<BackupInfo>("restore_backup", { fileName });
+
+/** Opens the native save dialog and writes `text`; resolves to the saved path, or `null` when cancelled. */
+export const exportCsv = (text: string) =>
+  call<string | null>("export_csv", { text });

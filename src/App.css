@@ -266,3 +266,8 @@ td.barcell {
   flex: 1;
   min-width: 12rem;
 }
+
+.export-result {
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}

@@ -131,6 +131,7 @@ export type ApiErrorCode =
   | "backup_io"
   | "no_backup_folder"
   | "settings_io"
+  | "export_io"
   | "startup_failed"
   | "internal"
   // Not sent by Rust: the failure did not come from a contaman command.

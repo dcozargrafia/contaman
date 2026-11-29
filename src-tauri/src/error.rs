@@ -35,6 +35,12 @@ impl ApiError {
         Self::new("settings_io", "the settings could not be saved")
     }
 
+    /// The exported file could not be written; the detail (it can name the path) stays in the log.
+    pub fn export_io(detail: &std::io::Error) -> Self {
+        eprintln!("contaman: cannot write the export: {detail}");
+        Self::new("export_io", "the file could not be saved")
+    }
+
     /// A bug on our side (a poisoned lock); nothing the user can act on.
     pub fn internal() -> Self {
         Self::new("internal", "an internal error occurred")

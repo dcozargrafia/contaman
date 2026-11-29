@@ -15,8 +15,8 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 
 ## Tasks
 
-- [ ] T1 — S1 — writer (docs) — commit: pending
-- [ ] T2 — S2 — writer (Risk: item 1, restore validation) — commit: pending
+- [x] T1 — S1 — writer (docs) — commit: e6797eb
+- [x] T2 — S2 — writer (Risk: item 1, restore validation) — commit: 6fdd80a
 - [ ] T3 — S3 — writer — commit: pending
 - [ ] T4 — S4 — writer — commit: pending
 - [ ] T5 — S5 — writer (Risk: item 5, versioning and release workflow) — commit: pending
@@ -28,3 +28,4 @@ Branch feat/v1.3. Read until `## Log`; the Log holds the user's exact words.
 - **L1** (user, starting v1.3): "arrancamos"
 - **L2** (user, v1.3 scope): "Nada nuevo, seguimos el plan"; "Lo filtrado, formato Excel español (Recomendado)"; "1.3.0 (Recomendado)"; "Al abrir, y te pregunta (Recomendado)"
 - **L3** Earlier decision (user, 2026-11-29, PR #6): "anótalo para la v1.3 haremos el repo público"
+- **L4** (user, CSV details): "Esas columnas, Importe con signo (Recomendado)" for columns Fecha, Tipo, Cuenta, Cuenta destino, Categoría, Concepto, Importe; "dd/mm/aaaa (Recomendado)"; "Diálogo Guardar como (Recomendado)"; "Sí (Recomendado)" to a UTF-8 BOM.

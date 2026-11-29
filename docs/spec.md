@@ -129,8 +129,8 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 
 **Export to CSV (v1.3)**
 
-- **R41.** The user can export to a CSV file the movements that the Movimientos view shows at that moment, with the filters of R32–R33 applied (no filter set: all movements), in the same order as the list. The export is read-only: it never changes data.
-- **R42.** The CSV is made for Spanish spreadsheets (Excel, Numbers): the separator is `;`, amounts have a decimal comma and no thousands separator (for example `12,50`), and the file is UTF-8 so accents and "ñ" open correctly.
+- **R41.** The user can export to a CSV file the movements that the Movimientos view shows at that moment, with the filters of R32–R33 applied (no filter set: all movements), in the same order as the list. The export is read-only: it never changes data. The file is saved through the native "Guardar como" dialog, which proposes `contaman-movimientos-YYYY-MM-DD.csv` (today's local date); if the user cancels, nothing is written.
+- **R42.** The CSV is made for Spanish spreadsheets (Excel, Numbers): the separator is `;`, amounts have a decimal comma and no thousands separator (for example `12,50`), and the file is UTF-8 with a byte order mark (BOM) so accents and "ñ" open correctly. The first row is the header `Fecha;Tipo;Cuenta;Cuenta destino;Categoría;Concepto;Importe`, followed by one row per movement shown, with CRLF line ends. _Fecha_ is `dd/mm/yyyy`; _Tipo_ is the Spanish name shown in the UI (`gasto`, `ingreso`, `transferencia`, `ajuste`); _Cuenta_ is the account (the origin for a `transferencia`); _Cuenta destino_ is filled only for a `transferencia`; _Categoría_ only for `gasto` and `ingreso`; _Concepto_ is the note (empty if none); _Importe_ is signed, with no currency symbol: `gasto` negative, `ingreso` positive, `transferencia` positive (the amount moved), `ajuste` with its own sign. A field containing `;`, `"` or a line break is wrapped in double quotes, with inner quotes doubled.
 
 **Summary to movements (v1.3)**
 

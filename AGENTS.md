@@ -79,6 +79,12 @@ UI layer, account statement (T5 of v1.2):
 - `src/accounts/AccountStatementView.tsx` (Extracto) opens from the "Extracto" button of every Cuentas row (active or archived) via `statementOf` state in `AccountsView`, no sidebar entry; opening balance and lines oldest first (date dd/mm/yyyy, type, other account, category, note, signed amount, balance after), names from `listAccounts("all")`/`listCategories("all")`; loading, error-with-retry, empty message, "Volver a Cuentas" reloads the list; styles in `src/accounts/statement.css`.
 - Verified at runtime: run from the installed release `.dmg`.
 
+UI layer, CSV export (T3 of v1.3):
+
+- R41–R42: "Exportar CSV" in the Movimientos header exports the filtered rows (`visible`, same order as the list); it is disabled while none is shown or the data is loading. `src/movements/csv.ts` (`buildCsv`, pure) makes the text: UTF-8 BOM, header `Fecha;Tipo;Cuenta;Cuenta destino;Categoría;Concepto;Importe`, `;` separator, CRLF, `dd/mm/yyyy`, signed decimal-comma amounts (gasto negative), quoting of `;`, `"` and line breaks.
+- `exportCsv(text)` calls the `export_csv` command: the native "Guardar como" dialog is opened from Rust (`pick_save_file`, like `pick_folder`, so the capability stays empty) proposing `contaman-movimientos-<local today>.csv`; it writes the text with `write_export` (tested) and returns the path, or `null` when cancelled. A write failure is `export_io` (the detail goes to stderr). The view shows "CSV guardado en <path>" (`role="status"`) or the `errors.ts` message (`role="alert"`); a cancel shows nothing.
+- Not verified at runtime in a window: the dialog needs one.
+
 Structure:
 
 - `Cargo.toml` — workspace with members `crates/core` and `src-tauri`.

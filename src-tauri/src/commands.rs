@@ -3,7 +3,7 @@
 //! camelCase argument keys; Tauri converts them to the snake_case parameters below.
 
 use contaman_core::Error as CoreError;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Runtime, State, ipc::Invoke};
 use tauri_plugin_dialog::DialogExt;
@@ -176,6 +176,35 @@ fn pick_folder<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
         .and_then(|path| path.into_path().ok())
 }
 
+/// Opens the native "Guardar como" dialog proposing `file_name`; `None` when the user cancels.
+/// Like `pick_folder`, it needs a real window, so no test drives it.
+fn pick_save_file<R: Runtime>(app: &AppHandle<R>, file_name: &str) -> Option<PathBuf> {
+    app.dialog()
+        .file()
+        .set_file_name(file_name)
+        .blocking_save_file()
+        .and_then(|path| path.into_path().ok())
+}
+
+/// Writes the exported text byte for byte; the UI already built the whole file (R41–R42).
+pub fn write_export(path: &Path, text: &str) -> ApiResult<()> {
+    std::fs::write(path, text).map_err(|err| ApiError::export_io(&err))
+}
+
+/// Asks where to save the CSV and writes it; resolves to the saved path, or `null` when the
+/// user cancels (nothing is written).
+#[tauri::command]
+async fn export_csv<R: Runtime>(app: AppHandle<R>, text: String) -> ApiResult<Option<String>> {
+    let file_name = format!("contaman-movimientos-{}.csv", local_today());
+    match pick_save_file(&app, &file_name) {
+        Some(path) => {
+            write_export(&path, &text)?;
+            Ok(Some(path.to_string_lossy().into_owned()))
+        }
+        None => Ok(None),
+    }
+}
+
 #[tauri::command]
 async fn backup_status(state: State<'_, AppState>) -> ApiResult<BackupStatus> {
     state.backup_status()
@@ -230,5 +259,6 @@ pub fn handler<R: tauri::Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         choose_backup_folder,
         list_backups,
         restore_backup,
+        export_csv,
     ]
 }

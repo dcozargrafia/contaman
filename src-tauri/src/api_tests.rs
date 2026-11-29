@@ -802,3 +802,27 @@ fn restoring_an_older_backup_keeps_the_chosen_folder() {
     let settings = Settings::load(&dir.path().join("config").join(SETTINGS_FILE));
     assert_eq!(settings.backup_folder, Some(folder.path().to_path_buf()));
 }
+
+#[test]
+fn an_export_is_written_to_the_chosen_file_exactly_as_received() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("movimientos.csv");
+    let text = "\u{feff}Fecha;Concepto\r\n27/11/2026;Año\r\n";
+
+    crate::commands::write_export(&path, text).expect("writes");
+
+    assert_eq!(std::fs::read(&path).expect("reads"), text.as_bytes());
+}
+
+#[test]
+fn a_failed_export_write_is_reported_without_the_path() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    // The file's parent folder does not exist, so the write fails.
+    let path = dir.path().join("secret-folder").join("movimientos.csv");
+
+    let error = crate::commands::write_export(&path, "x").expect_err("write fails");
+
+    let sent = to_json(&error);
+    assert_eq!(sent["code"], "export_io");
+    assert!(!sent["message"].as_str().unwrap().contains("secret-folder"));
+}

@@ -27,6 +27,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
     "No se pudo leer ni escribir en la carpeta de copias. Comprueba que existe y que tienes acceso",
   no_backup_folder: "Elige primero una carpeta para las copias de seguridad",
   settings_io: "No se pudo guardar la configuración",
+  export_io:
+    "No se pudo guardar el archivo CSV. Comprueba que tienes acceso a esa carpeta",
   startup_failed:
     "La base de datos no se pudo abrir. Cierra contaman y vuelve a abrirlo",
   internal: "Error interno. Inténtalo de nuevo",
