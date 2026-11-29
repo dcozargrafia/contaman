@@ -125,9 +125,14 @@ jobs:
       # this repository, where the secrets do exist. For `build`, the CLI takes
       # TAURI_SIGNING_PRIVATE_KEY as the key content or as a path to the key file.
       # `cond && a || b` returns `b` whenever `a` is falsy, and an empty string is falsy, so
-      # each expression puts the dry-run value (never empty) on the true side and the repository
-      # value on the false side. Getting this backwards broke the 1.4.0 tag release: the real
-      # build was handed the dry run's --config path.
+      # `a` must never be empty: whichever value can be empty goes on the `||` side.
+      # TAURI_BUILD_CONFIG is empty on a real release, so it is written
+      # `DRY_RUN == 'true' && <path> || ''`. The key keeps the opposite order on purpose: the
+      # secret is non-empty on a real release, and the dry-run path is never empty (were the
+      # secret missing, the build would get the path of a key the skipped dry-run step never
+      # wrote, and fail instead of signing with a throwaway key). Writing the
+      # config the other way round broke the 1.4.0 tag release: the real build was handed the
+      # dry run's --config path.
       - name: Build the .dmg and the signed update package
         run: pnpm tauri build --bundles app,dmg ${TAURI_BUILD_CONFIG:-}
         env:
