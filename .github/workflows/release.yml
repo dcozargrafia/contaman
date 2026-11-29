@@ -91,10 +91,11 @@ jobs:
       # DRY_RUN: a pull request must not need the repository secrets (Dependabot's and a fork's
       # have none at all), so it signs with a throwaway key generated here. The keypair is a
       # minisign one written by the CLI: `-w` is the private key file and the CLI writes the
-      # public key next to it as `<key>.pub`; `plugins > updater > pubkey` is that file's
-      # content base64-encoded (the CLI refuses a build whose signing key does not match it, so
-      # this override also makes the dry run check the pair). Both files stay in RUNNER_TEMP for
-      # the build step, which takes their paths.
+      # public key next to it as `<key>.pub`. That file's content is already the base64 text
+      # `plugins > updater > pubkey` takes (encoding it again fails with "Missing encoded key
+      # in public key"). The CLI refuses a build whose signing key does not match that pubkey,
+      # so this override also makes the dry run check the pair. Both files stay in RUNNER_TEMP
+      # for the build step, which takes their paths.
       - name: Generate a throwaway signing key
         if: env.DRY_RUN == 'true'
         run: |
@@ -104,7 +105,7 @@ jobs:
             echo "tauri signer generate wrote no public key at $key.pub." >&2
             exit 1
           fi
-          pubkey="$(base64 < "$key.pub" | tr -d '\n')"
+          pubkey="$(tr -d '\n' < "$key.pub")"
           node -e '
             const fs = require("node:fs");
             const config = { plugins: { updater: { pubkey: process.argv[1] } } };
