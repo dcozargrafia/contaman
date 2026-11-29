@@ -34,9 +34,24 @@ Requirements: Rust (via rustup), Node 24, pnpm, and the [Tauri system prerequisi
 
 ```sh
 pnpm install          # install frontend dependencies
-pnpm tauri dev        # run the desktop app in development
+pnpm dev:app          # run the desktop app in development, on its own data
+pnpm dev:seed         # fill that development data with sample data
+pnpm dev              # Vite only: the frontend in a browser, without the app
 pnpm tauri build      # build the app (add --debug --no-bundle to only compile)
 ```
+
+`pnpm dev:app` merges `src-tauri/tauri.dev.conf.json` over `tauri.conf.json`, which only changes the bundle identifier to `com.contaman.app.dev`. The app data and config directories come from the identifier, so development reads and writes `~/Library/Application Support/com.contaman.app.dev/` and never the real `~/Library/Application Support/com.contaman.app/` of the installed app. The window title says `contaman (desarrollo)` in a development build. Plain `pnpm tauri dev` still works, but it uses the real data; it logs a warning about that, and `pnpm dev:app` is the safe way.
+
+`pnpm dev:seed` fills the development database with sample data: four accounts (one archived), seven categories (one archived) and gastos, ingresos, transferencias and one ajuste over the four months that end in the current one, so Inicio, Movimientos, the filters, the summary and the CSV export have something to show. It writes through the same core operations as the app, so the sample respects every rule, and it refuses the real data directory. `pnpm dev:seed --force` replaces the development data; without it, a database that already has data is left alone.
+
+To try a copy of the real database, close the installed app and copy it into the development folder, then run `pnpm dev:app`:
+
+```sh
+cp ~/Library/Application\ Support/com.contaman.app/contaman.db \
+   ~/Library/Application\ Support/com.contaman.app.dev/
+```
+
+Copy `contaman.db-wal` too if it is there. The development build opens and migrates its own copy, so experimenting there cannot damage the installed app's data. It also has its own `settings.json`, so it starts without a backup folder.
 
 Checks:
 
@@ -73,7 +88,7 @@ The release workflow needs two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (
 
 ## Data
 
-The SQLite database is `contaman.db` in the app data directory of the OS (on macOS `~/Library/Application Support/com.contaman.app/`). It is created on first launch.
+The SQLite database is `contaman.db` in the app data directory of the OS (on macOS `~/Library/Application Support/com.contaman.app/`). It is created on first launch. Development builds use their own folder, `com.contaman.app.dev`, see [Run and develop](#run-and-develop).
 
 Before a new version migrates an older database, the app copies it, as it is, next to it in the same directory: `contaman-premigration-v<from>-to-v<to>-YYYY-MM-DD.db` (`-N` for a second copy of the same day). The 3 newest copies are kept and older ones are deleted; no other file is touched. If the copy cannot be made, the app does not migrate and shows an error, and the database is left exactly as it was. These copies are not listed in Copias and the daily backup retention never deletes them, so keep that directory if you want to keep them.
 

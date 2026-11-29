@@ -12,3 +12,6 @@ unicode-normalization = "0.1.26"
 [dev-dependencies]
 # WAL mode does not apply to in-memory databases, so tests use real files in a temp dir.
 tempfile = "3"
+# The local date for the seed example (`examples/seed.rs`), same choice as the app crate:
+# `clock` only, no default features.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }

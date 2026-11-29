@@ -8,6 +8,7 @@ mod common;
 mod database;
 mod movements;
 mod premigration;
+mod seed;
 mod statement;
 mod summary;
 
@@ -18,6 +19,7 @@ pub use categories::{Category, CategoryKind};
 pub use common::Listing;
 pub use database::{Database, Error};
 pub use movements::{Movement, MovementData, MovementKind};
+pub use seed::{SeedError, Seeded, dev_data_dir, seed};
 pub use statement::{AccountStatement, StatementLine};
 pub use summary::{CategoryTotal, MonthlySummary};
 

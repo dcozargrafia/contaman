@@ -1,0 +1,20 @@
+# contaman — Separate development data from the real database
+
+`pnpm tauri dev` uses the same app identifier as the installed app (com.contaman.app), so development reads and writes the real database and settings in ~/Library/Application Support/com.contaman.app/. Read until `## Log`.
+Branch chore/dev-data, worktree ../contaman-wt/dev-data.
+
+## Specs
+
+- **S1** A development configuration with its own identifier (e.g. com.contaman.app.dev) merged over tauri.conf.json, exposed as `pnpm dev:app`, so development uses its own data directory, database and settings; the installed app and release builds are unchanged. The window title shows it is the development build if that is cheap.
+- **S2** `pnpm dev:seed`: fills the development database with invented sample data (a few accounts, categories, and movements of every type over several months) so Inicio, Movimientos, Resumen, filters and CSV export can be tried; it must refuse to touch the real data directory.
+- **S3** Docs: README.md, CONTRIBUTING.md and AGENTS.md explain `pnpm dev:app`, `pnpm dev:seed`, that `pnpm dev` is Vite only, and how to try a copy of the real database in the development folder.
+
+## Tasks
+
+- [x] T1 — S1, S2, S3 — writer — commit: this commit
+
+## Log
+
+- **L1** (user, 2026-11-29, backlog and parallel work): "todas del 1 al 5"; "dale" to batch 1 with subagents in worktrees.
+- **L2** (user, earlier): "apúntalo para hacerlo después" — when the parent found that tauri dev used the real database.
+- **L3** (user, seed): "Sí, con datos de ejemplo (Recomendado)".
