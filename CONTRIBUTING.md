@@ -20,6 +20,12 @@ Please do not paste personal data or real amounts; use made-up account names and
 4. Open a pull request against `main` and fill in `.github/pull_request_template.md`: what and why, the spec rules touched, how you tested it, and its checklist.
 5. If the change is visible to the user, add one line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md). The release procedure moves those lines into the section of the new version.
 
+## Development data
+
+Do not run the app with `pnpm tauri dev` while you work on it: it uses the same bundle identifier as the installed app, so it reads and writes your real database. Use `pnpm dev:app` instead, which merges `src-tauri/tauri.dev.conf.json` (identifier `com.contaman.app.dev`) and so keeps its own data directory, database and settings. `pnpm dev` is only the Vite dev server, without the app.
+
+`pnpm dev:seed` puts sample accounts, categories and movements of every type into the development database, and refuses the real data directory. `pnpm dev:seed --force` replaces what is already there. See the [README](README.md#run-and-develop) for the details and for copying your real database into the development folder.
+
 ## Checks
 
 These must pass before a pull request (CI runs the same ones):

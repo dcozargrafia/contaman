@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:app": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "dev:seed": "cargo run -q -p contaman-core --example seed --",
     "tauri": "tauri",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
