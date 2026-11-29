@@ -190,3 +190,20 @@ fn startup_message(error: &CoreError) -> String {
         _ => "the database could not be opened".to_string(),
     }
 }
+
+/// The update the last check found, kept so `install_update` installs exactly what the user
+/// was told about (R48) without a second request. Empty until a check finds one.
+#[derive(Default)]
+pub struct PendingUpdate(Mutex<Option<tauri_plugin_updater::Update>>);
+
+impl PendingUpdate {
+    pub fn set(&self, update: Option<tauri_plugin_updater::Update>) -> Result<(), ApiError> {
+        *self.0.lock().map_err(|_| ApiError::internal())? = update;
+        Ok(())
+    }
+
+    /// A copy, so a failed install leaves the update in place for a retry.
+    pub fn get(&self) -> Result<Option<tauri_plugin_updater::Update>, ApiError> {
+        Ok(self.0.lock().map_err(|_| ApiError::internal())?.clone())
+    }
+}

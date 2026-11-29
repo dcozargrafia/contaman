@@ -16,6 +16,7 @@ import type {
   Movement,
   MovementInput,
   MonthlySummary,
+  UpdateInfo,
 } from "./types";
 
 export type * from "./types";
@@ -133,3 +134,13 @@ export const listBackups = () => call<BackupInfo[]>("list_backups");
 /** Resolves to the copy of the current data that was saved before the restore. */
 export const restoreBackup = (fileName: string) =>
   call<BackupInfo>("restore_backup", { fileName });
+
+/** Opens the native save dialog and writes `text`; resolves to the saved path, or `null` when cancelled. */
+export const exportCsv = (text: string) =>
+  call<string | null>("export_csv", { text });
+
+/** Asks GitHub Releases for a newer version; resolves to `null` when there is none. Installs nothing. */
+export const checkUpdate = () => call<UpdateInfo | null>("check_update");
+
+/** Downloads and installs the update the last check found, then restarts the app. */
+export const installUpdate = () => call<void>("install_update");

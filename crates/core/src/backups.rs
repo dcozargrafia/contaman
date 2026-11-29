@@ -176,7 +176,10 @@ impl Database {
         }
         let made = self.create_backup(folder, today)?;
         for old in list_backups(folder)?.into_iter().skip(KEPT_BACKUPS) {
-            fs::remove_file(folder.join(old.file_name))?;
+            // The new backup exists (R39): a stuck old one is retried by the next daily backup.
+            if let Err(error) = fs::remove_file(folder.join(&old.file_name)) {
+                eprintln!("could not delete the old backup {}: {error}", old.file_name);
+            }
         }
         Ok(Some(made))
     }
@@ -203,6 +206,13 @@ impl Database {
             return Err(Error::NotFound);
         }
         let source = validate_backup(&path)?;
+
+        // R40: a backup with rows that break a foreign key is not restored.
+        let mut orphans = source.prepare("PRAGMA foreign_key_check")?;
+        if orphans.query([])?.next()?.is_some() {
+            return Err(Error::InvalidBackup);
+        }
+        drop(orphans);
 
         // Migrate a scratch copy first: if the migration fails (for example duplicate names
         // that the unique index rejects), the live database has not been touched and no
@@ -600,5 +610,80 @@ mod tests {
         before.sort();
         after.sort();
         assert_eq!(after, before, "no new backup and no .restore.tmp left");
+    }
+
+    /// Marks `path` immutable (macOS user flag) so deleting it fails even for its owner;
+    /// the guard clears the flag so the temporary folder can be removed.
+    #[cfg(target_os = "macos")]
+    struct Immutable<'a>(&'a Path);
+
+    #[cfg(target_os = "macos")]
+    impl<'a> Immutable<'a> {
+        fn new(path: &'a Path) -> Self {
+            let status = std::process::Command::new("chflags")
+                .arg("uchg")
+                .arg(path)
+                .status()
+                .unwrap();
+            assert!(status.success());
+            Immutable(path)
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    impl Drop for Immutable<'_> {
+        fn drop(&mut self) {
+            let _ = std::process::Command::new("chflags")
+                .arg("nouchg")
+                .arg(self.0)
+                .status();
+        }
+    }
+
+    // Deleting a file fails only for special reasons (an immutable flag), and the flag is
+    // macOS-specific, so this test runs there only.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_daily_backup_succeeds_when_an_old_backup_cannot_be_deleted() {
+        let f = fixture();
+        for day in 1..=7 {
+            f.db.daily_backup(&f.folder, &format!("2026-03-0{day}"))
+                .unwrap();
+        }
+        let oldest = f.folder.join("contaman-2026-03-01.db");
+        let _locked = Immutable::new(&oldest);
+
+        let made = f.db.daily_backup(&f.folder, "2026-03-08").unwrap();
+
+        assert_eq!(made.unwrap().file_name, "contaman-2026-03-08.db");
+        assert!(f.folder.join("contaman-2026-03-08.db").is_file());
+        assert!(oldest.is_file(), "the stuck backup is left in place");
+    }
+
+    #[test]
+    fn restore_rejects_a_backup_that_breaks_foreign_keys_and_changes_nothing() {
+        let mut f = fixture();
+        f.db.create_account("Actual", 0).unwrap();
+        f.db.create_backup(&f.folder, "2026-03-01").unwrap();
+        let path = f.folder.join("contaman-2026-03-01.db");
+        let broken = Connection::open(&path).unwrap();
+        // An orphan row: a movement pointing to an account and category that do not exist.
+        broken.pragma_update(None, "foreign_keys", "OFF").unwrap();
+        broken
+            .execute_batch(
+                "INSERT INTO movements (type, amount, date, account_id, category_id)
+                 VALUES ('gasto', 100, '2026-03-01', 999, 999);",
+            )
+            .unwrap();
+        drop(broken);
+        let before = names(&f.folder);
+
+        let result =
+            f.db.restore_backup(&f.folder, "contaman-2026-03-01.db", "2026-03-05");
+
+        assert!(matches!(result, Err(Error::InvalidBackup)));
+        assert_eq!(account_names(&f.db), ["Actual"]);
+        assert!(f.db.list_movements().unwrap().is_empty());
+        assert_eq!(names(&f.folder), before, "no pre-restore copy was made");
     }
 }

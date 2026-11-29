@@ -106,6 +106,7 @@
       }
     }
   },
+  "updateInfo": { "version": "1.4.0", "notes": "- Novedad de ejemplo" },
   "error": {
     "code": "duplicate_name",
     "message": "that name is already in use"

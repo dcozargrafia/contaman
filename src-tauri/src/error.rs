@@ -35,6 +35,26 @@ impl ApiError {
         Self::new("settings_io", "the settings could not be saved")
     }
 
+    /// The exported file could not be written; the detail (it can name the path) stays in the log.
+    pub fn export_io(detail: &std::io::Error) -> Self {
+        eprintln!("contaman: cannot write the export: {detail}");
+        Self::new("export_io", "the file could not be saved")
+    }
+
+    /// The update check failed (offline, no release yet, a malformed manifest); the detail
+    /// stays in the log. The UI shows nothing for it (R47).
+    pub fn update_check(detail: &dyn std::fmt::Display) -> Self {
+        eprintln!("contaman: cannot check for updates: {detail}");
+        Self::new("update_check", "the update check failed")
+    }
+
+    /// The update could not be downloaded, verified or installed (or there is none to
+    /// install); the detail stays in the log.
+    pub fn update_install(detail: &dyn std::fmt::Display) -> Self {
+        eprintln!("contaman: cannot install the update: {detail}");
+        Self::new("update_install", "the update could not be installed")
+    }
+
     /// A bug on our side (a poisoned lock); nothing the user can act on.
     pub fn internal() -> Self {
         Self::new("internal", "an internal error occurred")

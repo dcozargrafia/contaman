@@ -4,7 +4,7 @@ contaman is a very simple personal-finance desktop app. It is a local native app
 
 ## Status
 
-Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer, accounts/categories, movements (gasto, ingreso, transferencia), account balances, balance adjustments and the monthly summary; the Tauri app exposes them as typed commands; the UI has the app shell with the Cuentas (balances, create, edit, archive, adjust) and Categorías views and the Movimientos view (list, create, edit, delete); the Resumen mensual view (month selector, income, expenses, net, ajustes and category totals). Automatic daily backups (core, 7 kept) are made at startup to a folder chosen with a native picker, and the Copias view lets you choose the folder, see the backups and restore one after confirming; a fixed warning shows in the app until a folder is chosen. Movimientos can be filtered by month, account, category, type and text, the `N` key opens a quick gasto form from any view, and each account has an Extracto (its movements with a running balance).
+Scaffolded: Tauri 2 + React + TypeScript app and a Rust `contaman-core` crate. The core has the database layer, accounts/categories, movements (gasto, ingreso, transferencia), account balances, balance adjustments and the monthly summary; the Tauri app exposes them as typed commands; the UI has the app shell with the Cuentas (balances, create, edit, archive, adjust) and Categorías views and the Movimientos view (list, create, edit, delete); the Resumen mensual view (month selector, income, expenses, net, ajustes and category totals). Automatic daily backups (core, 7 kept) are made at startup to a folder chosen with a native picker, and the Copias view lets you choose the folder, see the backups and restore one after confirming; a fixed warning shows in the app until a folder is chosen. Movimientos can be filtered by month, account, category, type and text, the `N` key opens a quick gasto form from any view, each account has an Extracto (its movements with a running balance), Movimientos can export what it shows to a CSV file for Spanish spreadsheets, choosing a category in Resumen opens Movimientos filtered by that month and category, and saving with `N` keeps the Movimientos filters.
 
 ## Stack
 
@@ -12,14 +12,14 @@ Tauri 2 + React + TypeScript + SQLite. Domain rules and data access live in a Ru
 
 ## Documentation
 
-- [v1 specification](docs/spec-v1.md) — source of truth for scope, domain model, and business rules.
-- [Roadmap](docs/spec-v1.md#8-roadmap)
+- [Specification](docs/spec.md) — source of truth for scope, domain model, and business rules.
+- [Roadmap](docs/spec.md#8-roadmap)
 
 ## Install
 
 The app is not signed or notarized (no paid Apple Developer account), so macOS warns the first time you open it.
 
-1. Build the installer: `pnpm tauri build` (or `pnpm tauri build --bundles dmg` for the `.dmg` only). It needs the requirements listed below.
+1. Build the installer: `pnpm tauri build --bundles dmg --config '{"bundle":{"createUpdaterArtifacts":false}}'`. It needs the requirements listed below. (Without the `--config` part the build also creates the signed update package and fails unless `TAURI_SIGNING_PRIVATE_KEY` is set; only the release workflow has that key.)
 2. The `.dmg` is created at `target/release/bundle/dmg/contaman_<version>_<arch>.dmg` (for example `contaman_0.1.0_aarch64.dmg`).
 3. Open the `.dmg` and drag contaman to the Applications folder.
 4. Open contaman from Applications once. macOS blocks it: click Done. Then open System Settings → Privacy & Security, scroll to Security, click **Open Anyway** next to the contaman message and confirm with your password. You only need to do this once. On macOS 14 and earlier, right-click → Open also works; since macOS 15 (Sequoia) Control-click no longer overrides Gatekeeper ([Apple Support: Safely open apps on your Mac](https://support.apple.com/en-us/102445)).
@@ -51,6 +51,24 @@ cargo test --workspace
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these checks on every pull request and every push to `main`.
 
+To report a bug or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Versions and releases
+
+The version is in `package.json` (also read by `src-tauri/tauri.conf.json`), repeated in `src-tauri/Cargo.toml` and `crates/core/Cargo.toml`, and shown in the sidebar. [CHANGELOG.md](CHANGELOG.md) lists the changes of each version. To release: bump the version, update the changelog, merge to `main`, then push a tag:
+
+```sh
+git tag v1.3.0 && git push origin v1.3.0
+```
+
+`.github/workflows/release.yml` checks that the tag matches `package.json`, builds the `.dmg` and the signed update package on macOS, and a second job publishes them in a GitHub release (with `latest.json`, the manifest the app reads, and the changelog section as notes).
+
+## Updates
+
+On start the app looks for a newer version in the GitHub releases of this repository (the repository must be public for the app to read them). If there is one, a notice offers **Actualizar ahora** or **Más tarde**; the app never installs by itself. The update is a package signed with the project's own key, and the app installs only one whose signature verifies. If the check fails (no network, no release yet), nothing is shown. The first install is still manual, through the `.dmg` and Gatekeeper as described in Install; after that, updates replace the app in place.
+
+The release workflow needs two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (the content of the private key file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `src-tauri/tauri.conf.json`. The private key is never committed.
+
 ## Data
 
 The SQLite database is `contaman.db` in the app data directory of the OS (on macOS `~/Library/Application Support/com.contaman.app/`). It is created on first launch.
@@ -60,3 +78,7 @@ The SQLite database is `contaman.db` in the app data directory of the OS (on mac
 - `crates/core` — `contaman-core`: domain rules and data access (SQLite via `rusqlite`), no dependency on Tauri or React.
 - `src-tauri` — Tauri app crate; depends on `contaman-core`. Holds the typed commands, the backup folder setting (`settings.json` in the app config directory), the error codes and the strict Content Security Policy (`tauri.conf.json`).
 - `src` — React + TypeScript frontend (Vite). `src/api` wraps every Tauri command with TypeScript types; the UI only talks to the core through it.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

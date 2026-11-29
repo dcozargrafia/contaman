@@ -802,3 +802,54 @@ fn restoring_an_older_backup_keeps_the_chosen_folder() {
     let settings = Settings::load(&dir.path().join("config").join(SETTINGS_FILE));
     assert_eq!(settings.backup_folder, Some(folder.path().to_path_buf()));
 }
+
+#[test]
+fn an_export_is_written_to_the_chosen_file_exactly_as_received() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("movimientos.csv");
+    let text = "\u{feff}Fecha;Concepto\r\n27/11/2026;Año\r\n";
+
+    crate::commands::write_export(&path, text).expect("writes");
+
+    assert_eq!(std::fs::read(&path).expect("reads"), text.as_bytes());
+}
+
+#[test]
+fn a_failed_export_write_is_reported_without_the_path() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    // The file's parent folder does not exist, so the write fails.
+    let path = dir.path().join("secret-folder").join("movimientos.csv");
+
+    let error = crate::commands::write_export(&path, "x").expect_err("write fails");
+
+    let sent = to_json(&error);
+    assert_eq!(sent["code"], "export_io");
+    assert!(!sent["message"].as_str().unwrap().contains("secret-folder"));
+}
+
+#[test]
+fn an_update_found_serializes_to_the_shape_of_the_contract() {
+    let info = crate::dto::UpdateInfo {
+        version: "1.4.0".into(),
+        notes: Some("- Novedad de ejemplo".into()),
+    };
+
+    assert_eq!(to_json(&info), contract()["updateInfo"]);
+}
+
+#[test]
+fn update_failures_have_their_own_codes_and_hide_the_detail() {
+    let check = to_json(&ApiError::update_check(
+        &"https://secret.example/latest.json",
+    ));
+    let install = to_json(&ApiError::update_install(
+        &"signature mismatch at /secret/path",
+    ));
+
+    assert_eq!(check["code"], "update_check");
+    assert_eq!(install["code"], "update_install");
+    for sent in [check, install] {
+        let message = sent["message"].as_str().unwrap();
+        assert!(!message.contains("secret"));
+    }
+}

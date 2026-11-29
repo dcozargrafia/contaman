@@ -1,0 +1,130 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+# No job gets write access by default: `build` only reads the repository, and only `publish`
+# (which runs none of the repository's code) writes, to create the GitHub release.
+permissions: {}
+
+jobs:
+  build:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      # Every third-party action is pinned to a full commit SHA (a tag can be moved); the
+      # comment names the release it is.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          # The build runs repository scripts: leave no token in .git/config for them.
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 12
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      # The tag is the release name; it must match the version the app declares.
+      - name: Check the tag matches the package.json version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ] || [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "Run this workflow on the tag v${version} (ref: ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME})." >&2
+            exit 1
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      # Release notes: the CHANGELOG section of this version. Also the notes of the update.
+      - name: Extract the CHANGELOG section
+        run: |
+          awk -v v="${VERSION}" '
+            /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "No CHANGELOG section for ${VERSION}." >&2
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+
+      # Builds the .dmg and, because `createUpdaterArtifacts` is on, the signed updater
+      # package (.app.tar.gz + .sig; it needs the `app` bundle). The signing key is in the
+      # environment of this step only. CI=true skips the Finder window styling step of the
+      # .dmg, which needs a GUI session.
+      - name: Build the .dmg and the signed update package
+        run: pnpm tauri build --bundles app,dmg
+        env:
+          CI: "true"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      # latest.json is the manifest the app reads (tauri.conf.json `plugins.updater`). It is
+      # written here rather than by tauri-action to avoid one more third-party action that
+      # would see the signing key; the format is the plugin's static one.
+      - name: Stage the release files and write latest.json
+        run: |
+          if [ "$(uname -m)" != "arm64" ]; then
+            echo "The manifest below says darwin-aarch64; this runner is $(uname -m)." >&2
+            exit 1
+          fi
+          mkdir release
+          cp target/release/bundle/dmg/*.dmg release/
+          archives=(target/release/bundle/macos/*.app.tar.gz)
+          if [ "${#archives[@]}" -ne 1 ] || [ ! -f "${archives[0]}" ] || [ ! -f "${archives[0]}.sig" ]; then
+            echo "Expected exactly one signed .app.tar.gz in target/release/bundle/macos." >&2
+            exit 1
+          fi
+          cp "${archives[0]}" "${archives[0]}.sig" release/
+          cp release-notes.md release/
+          ARCHIVE="$(basename "${archives[0]}")" node -e '
+            const fs = require("node:fs");
+            const { VERSION, ARCHIVE, GITHUB_REPOSITORY } = process.env;
+            const manifest = {
+              version: VERSION,
+              notes: fs.readFileSync("release-notes.md", "utf8").trim(),
+              pub_date: new Date().toISOString(),
+              platforms: {
+                "darwin-aarch64": {
+                  signature: fs.readFileSync(`release/${ARCHIVE}.sig`, "utf8").trim(),
+                  url: `https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${ARCHIVE}`,
+                },
+              },
+            };
+            fs.writeFileSync("release/latest.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  # The only job with write access. It runs no repository code and holds no signing key: it
+  # only publishes what `build` produced.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
+          path: release
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: release/release-notes.md
+          files: |
+            release/*.dmg
+            release/*.app.tar.gz
+            release/*.app.tar.gz.sig
+            release/latest.json

@@ -111,6 +111,13 @@ export interface BackupStatus {
   lastAutomatic: AutomaticBackup | null;
 }
 
+/** A newer version found by the update check. */
+export interface UpdateInfo {
+  version: string;
+  /** Release notes; `null` when the release has none. */
+  notes: string | null;
+}
+
 /** Stable machine codes of a failed command; the UI maps them to messages. */
 export type ApiErrorCode =
   | "database"
@@ -131,6 +138,9 @@ export type ApiErrorCode =
   | "backup_io"
   | "no_backup_folder"
   | "settings_io"
+  | "export_io"
+  | "update_check"
+  | "update_install"
   | "startup_failed"
   | "internal"
   // Not sent by Rust: the failure did not come from a contaman command.

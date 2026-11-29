@@ -9,13 +9,16 @@ mod api_tests;
 
 use tauri::Manager;
 
-use state::AppState;
+use state::{AppState, PendingUpdate};
 
 /// Builds and runs the Tauri application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // Driven from the `check_update`/`install_update` commands only: the capability grants
+        // the webview none of its own commands.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // A startup failure is stored in the state, not returned: see `AppState`.
             let state = match (app.path().app_data_dir(), app.path().app_config_dir()) {
@@ -23,6 +26,7 @@ pub fn run() {
                 (Err(err), _) | (_, Err(err)) => AppState::unavailable(err),
             };
             app.manage(state);
+            app.manage(PendingUpdate::default());
             Ok(())
         })
         .invoke_handler(commands::handler())

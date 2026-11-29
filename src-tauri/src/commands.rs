@@ -3,17 +3,18 @@
 //! camelCase argument keys; Tauri converts them to the snake_case parameters below.
 
 use contaman_core::Error as CoreError;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Runtime, State, ipc::Invoke};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_updater::UpdaterExt;
 
 use crate::dto::{
     Account, AccountBalance, AccountStatement, BackupInfo, BackupStatus, Category, CategoryKind,
-    Listing, MonthlySummary, Movement, MovementData,
+    Listing, MonthlySummary, Movement, MovementData, UpdateInfo,
 };
 use crate::error::ApiError;
-use crate::state::AppState;
+use crate::state::{AppState, PendingUpdate};
 
 type ApiResult<T> = Result<T, ApiError>;
 
@@ -176,6 +177,35 @@ fn pick_folder<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
         .and_then(|path| path.into_path().ok())
 }
 
+/// Opens the native "Guardar como" dialog proposing `file_name`; `None` when the user cancels.
+/// Like `pick_folder`, it needs a real window, so no test drives it.
+fn pick_save_file<R: Runtime>(app: &AppHandle<R>, file_name: &str) -> Option<PathBuf> {
+    app.dialog()
+        .file()
+        .set_file_name(file_name)
+        .blocking_save_file()
+        .and_then(|path| path.into_path().ok())
+}
+
+/// Writes the exported text byte for byte; the UI already built the whole file (R41–R42).
+pub fn write_export(path: &Path, text: &str) -> ApiResult<()> {
+    std::fs::write(path, text).map_err(|err| ApiError::export_io(&err))
+}
+
+/// Asks where to save the CSV and writes it; resolves to the saved path, or `null` when the
+/// user cancels (nothing is written).
+#[tauri::command]
+async fn export_csv<R: Runtime>(app: AppHandle<R>, text: String) -> ApiResult<Option<String>> {
+    let file_name = format!("contaman-movimientos-{}.csv", local_today());
+    match pick_save_file(&app, &file_name) {
+        Some(path) => {
+            write_export(&path, &text)?;
+            Ok(Some(path.to_string_lossy().into_owned()))
+        }
+        None => Ok(None),
+    }
+}
+
 #[tauri::command]
 async fn backup_status(state: State<'_, AppState>) -> ApiResult<BackupStatus> {
     state.backup_status()
@@ -204,6 +234,46 @@ async fn restore_backup(state: State<'_, AppState>, file_name: String) -> ApiRes
     state.restore_backup(&file_name, &local_today())
 }
 
+/// Looks for a version newer than the running one and remembers it for `install_update`;
+/// resolves to `null` when there is none. Nothing is downloaded or installed here (R48).
+#[tauri::command]
+async fn check_update<R: Runtime>(
+    app: AppHandle<R>,
+    pending: State<'_, PendingUpdate>,
+) -> ApiResult<Option<UpdateInfo>> {
+    let update = app
+        .updater()
+        .map_err(|err| ApiError::update_check(&err))?
+        .check()
+        .await
+        .map_err(|err| ApiError::update_check(&err))?;
+    let info = update.as_ref().map(|update| UpdateInfo {
+        version: update.version.clone(),
+        notes: update.body.clone(),
+    });
+    pending.set(update)?;
+    Ok(info)
+}
+
+/// Downloads the update the last check found, installs it only if its signature verifies
+/// against the public key in `tauri.conf.json`, and restarts the app. Called only from the
+/// "Actualizar ahora" button (R48).
+#[tauri::command]
+async fn install_update<R: Runtime>(
+    app: AppHandle<R>,
+    pending: State<'_, PendingUpdate>,
+) -> ApiResult<()> {
+    let update = pending
+        .get()?
+        .ok_or_else(|| ApiError::update_install(&"no update was found by a check"))?;
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(|err| ApiError::update_install(&err))?;
+    app.request_restart();
+    Ok(())
+}
+
 /// The handler that dispatches every command of the app (also used with the mock runtime
 /// in tests).
 pub fn handler<R: tauri::Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
@@ -230,5 +300,8 @@ pub fn handler<R: tauri::Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         choose_backup_folder,
         list_backups,
         restore_backup,
+        export_csv,
+        check_update,
+        install_update,
     ]
 }

@@ -10,25 +10,43 @@ import { backupStatus } from "./api";
 import BackupsView from "./backups/BackupsView";
 import BackupWarning from "./backups/BackupWarning";
 import CategoriesView from "./categories/CategoriesView";
+import { type Filters, NO_FILTERS } from "./movements/filters";
 import MovementsView from "./movements/MovementsView";
 import QuickEntryDialog from "./movements/QuickEntryDialog";
 import { useLoad } from "./shared/useLoad";
 import SummaryView from "./summary/SummaryView";
+import UpdateNotice from "./updates/UpdateNotice";
 
 type ViewId = "accounts" | "movements" | "summary" | "categories" | "backups";
 type BackupsProps = ComponentProps<typeof BackupsView>;
+interface AppProps {
+  movementFilters: Filters;
+  movementsRefresh: number;
+  onOpenMovements: (filters: Filters) => void;
+}
 
 const VIEWS: {
   id: ViewId;
   label: string;
-  render: (backups: BackupsProps) => ReactNode;
+  render: (backups: BackupsProps, app: AppProps) => ReactNode;
 }[] = [
   { id: "accounts", label: "Cuentas", render: () => <AccountsView /> },
-  { id: "movements", label: "Movimientos", render: () => <MovementsView /> },
+  {
+    id: "movements",
+    label: "Movimientos",
+    render: (_backups, app) => (
+      <MovementsView
+        initialFilters={app.movementFilters}
+        refresh={app.movementsRefresh}
+      />
+    ),
+  },
   {
     id: "summary",
     label: "Resumen mensual",
-    render: () => <SummaryView />,
+    render: (_backups, app) => (
+      <SummaryView onOpenMovements={app.onOpenMovements} />
+    ),
   },
   { id: "categories", label: "Categorías", render: () => <CategoriesView /> },
   {
@@ -57,9 +75,24 @@ export default function App() {
   const view = VIEWS.find((v) => v.id === current);
   const { state: status, reload, retry } = useLoad(backupStatus);
   const [quickEntry, setQuickEntry] = useState(false);
-  // Remounts the current view after a quick entry so it loads fresh data: the form opens
-  // from any view and none of them takes a refresh prop.
+  // After a quick entry, every view except Movimientos is remounted to load fresh data.
+  // Movimientos is not remounted (that would reset its filters, R44): it reloads in place
+  // when this counter changes.
   const [refresh, setRefresh] = useState(0);
+  // Filters Movimientos starts with: set only when Resumen opens it (R43), forgotten as
+  // soon as the user goes anywhere else (R34).
+  const [movementFilters, setMovementFilters] = useState<Filters>(NO_FILTERS);
+
+  function goTo(id: ViewId) {
+    if (id === current) return;
+    setMovementFilters(NO_FILTERS);
+    setCurrent(id);
+  }
+
+  function openMovements(filters: Filters) {
+    setMovementFilters(filters);
+    setCurrent("movements");
+  }
 
   useEffect(() => {
     // While the quick entry is open (or still loading) the key does nothing (R36).
@@ -85,7 +118,7 @@ export default function App() {
             key={id}
             type="button"
             aria-current={id === current ? "page" : undefined}
-            onClick={() => setCurrent(id)}
+            onClick={() => goTo(id)}
           >
             {label}
           </button>
@@ -93,14 +126,23 @@ export default function App() {
         <div className="foot">
           <div>Datos locales · EUR</div>
           <div>N: nuevo gasto</div>
+          <div>contaman {__APP_VERSION__}</div>
         </div>
       </nav>
       <main>
+        <UpdateNotice />
         {status.status === "ready" && status.data.folder === null && (
-          <BackupWarning onGoToBackups={() => setCurrent("backups")} />
+          <BackupWarning onGoToBackups={() => goTo("backups")} />
         )}
-        <Fragment key={refresh}>
-          {view?.render({ status, onChanged: reload, onRetry: retry })}
+        <Fragment key={current === "movements" ? 0 : refresh}>
+          {view?.render(
+            { status, onChanged: reload, onRetry: retry },
+            {
+              movementFilters,
+              movementsRefresh: refresh,
+              onOpenMovements: openMovements,
+            },
+          )}
         </Fragment>
         {quickEntry && (
           <QuickEntryDialog

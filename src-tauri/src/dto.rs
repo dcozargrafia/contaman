@@ -353,3 +353,11 @@ pub struct BackupStatus {
     pub list_error: Option<ApiError>,
     pub last_automatic: Option<AutomaticBackup>,
 }
+
+/// A newer version found by the update check (R47): what the notice shows.
+#[derive(Debug, Serialize)]
+pub struct UpdateInfo {
+    pub version: String,
+    /// The release notes, `null` when the release has none.
+    pub notes: Option<String>,
+}

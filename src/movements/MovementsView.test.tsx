@@ -11,6 +11,7 @@ vi.mock("../api", async (importOriginal) => ({
   deleteMovement: vi.fn(),
   listAccounts: vi.fn(),
   listCategories: vi.fn(),
+  exportCsv: vi.fn(),
 }));
 
 const accounts: api.Account[] = [
@@ -737,5 +738,71 @@ describe("MovementsView filters", () => {
     await vi.waitFor(() => expect(screen.queryByText("Cuota")).toBeNull());
 
     expect(notes()).toEqual(["Compra semanal"]);
+  });
+});
+
+describe("MovementsView CSV export", () => {
+  async function openList() {
+    render(<MovementsView />);
+    await screen.findByText("Compra semanal");
+  }
+
+  function exportButton() {
+    return screen.getByRole("button", { name: "Exportar CSV" });
+  }
+
+  it("exports exactly the movements the filters show, as the CSV of the list", async () => {
+    vi.mocked(api.exportCsv).mockResolvedValue("/tmp/movimientos.csv");
+    await openList();
+    choose(screen.getByLabelText("Tipo"), "gasto");
+
+    fireEvent.click(exportButton());
+
+    expect(await screen.findByRole("status")).toHaveProperty(
+      "textContent",
+      "CSV guardado en /tmp/movimientos.csv",
+    );
+    const text = vi.mocked(api.exportCsv).mock.calls[0]?.[0] ?? "";
+    expect(text.split("\r\n")).toEqual([
+      "\uFEFFFecha;Tipo;Cuenta;Cuenta destino;Categoría;Concepto;Importe",
+      "27/11/2026;gasto;Cuenta corriente;;Alimentación;Compra semanal;-64,32",
+      "10/11/2026;gasto;Cuenta corriente;;Gimnasio;Cuota;-50,00",
+      "",
+    ]);
+  });
+
+  it("shows no message when the user cancels the save dialog", async () => {
+    vi.mocked(api.exportCsv).mockResolvedValue(null);
+    await openList();
+
+    fireEvent.click(exportButton());
+
+    await vi.waitFor(() => expect(api.exportCsv).toHaveBeenCalled());
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the Spanish message when the file cannot be written", async () => {
+    vi.mocked(api.exportCsv).mockRejectedValue(
+      new api.ApiError("export_io", "io"),
+    );
+    await openList();
+
+    fireEvent.click(exportButton());
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "No se pudo guardar el archivo CSV. Comprueba que tienes acceso a esa carpeta",
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("disables the export while no movement is shown", async () => {
+    await openList();
+    choose(screen.getByLabelText("Tipo"), "ajuste");
+    fireEvent.change(screen.getByLabelText("Buscar en el concepto"), {
+      target: { value: "no existe" },
+    });
+
+    expect(exportButton().hasAttribute("disabled")).toBe(true);
   });
 });

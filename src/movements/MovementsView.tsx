@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { type Movement } from "../api";
+import { exportCsv, type Movement } from "../api";
 import { formatDate } from "../shared/dates";
 import { errorMessage } from "../shared/errors";
 import { formatCents } from "../shared/money";
 import { useLoad } from "../shared/useLoad";
 import { LoadState } from "../shared/ViewParts";
+import { buildCsv } from "./csv";
 import { fetchMovementData } from "./data";
 import DeleteMovementDialog from "./DeleteMovementDialog";
 import { type Filters, matchesFilters, NO_FILTERS } from "./filters";
@@ -38,11 +39,40 @@ function amountText(movement: Movement): { text: string; tone: string } {
   }
 }
 
-/** Movimientos: every movement, newest first, with create, edit and delete. */
-export default function MovementsView() {
+/**
+ * Movimientos: every movement, newest first, with create, edit and delete.
+ * It owns the filters (component state: leaving the view forgets them, R34) and
+ * `initialFilters` only seeds them (R43). The list below is remounted when `refresh`
+ * changes, so it reloads while the filters survive a quick entry (R44).
+ */
+export default function MovementsView({
+  initialFilters = NO_FILTERS,
+  refresh = 0,
+}: {
+  initialFilters?: Filters;
+  refresh?: number;
+}) {
+  const [filters, setFilters] = useState<Filters>(initialFilters);
+  return (
+    <MovementsList
+      key={refresh}
+      filters={filters}
+      onFiltersChange={setFilters}
+    />
+  );
+}
+
+function MovementsList({
+  filters,
+  onFiltersChange,
+}: {
+  filters: Filters;
+  onFiltersChange: (filters: Filters) => void;
+}) {
   const [dialog, setDialog] = useState<DialogState>();
-  // Component state on purpose: leaving the view forgets the filters.
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [exportResult, setExportResult] = useState<
+    { type: "saved"; path: string } | { type: "error"; text: string }
+  >();
   const { state, reload, retry } = useLoad(fetchMovementData);
 
   function done() {
@@ -58,6 +88,18 @@ export default function MovementsView() {
     accounts.find((a) => a.id === id)?.name ?? "—";
   const categoryName = (id: number) =>
     categories.find((c) => c.id === id)?.name ?? "—";
+
+  // Exports exactly the rows on screen (R41); a cancelled dialog (null) leaves no message.
+  async function exportVisible() {
+    if (!visible) return;
+    setExportResult(undefined);
+    try {
+      const path = await exportCsv(buildCsv(visible, accounts, categories));
+      if (path !== null) setExportResult({ type: "saved", path });
+    } catch (cause) {
+      setExportResult({ type: "error", text: errorMessage(cause) });
+    }
+  }
 
   function accountText(movement: Movement): string {
     const kind = movement.kind;
@@ -80,6 +122,14 @@ export default function MovementsView() {
         <div className="tools">
           <button
             type="button"
+            className="btn"
+            disabled={!visible || visible.length === 0}
+            onClick={() => void exportVisible()}
+          >
+            Exportar CSV
+          </button>
+          <button
+            type="button"
             className="btn primary"
             onClick={() => setDialog({ type: "create" })}
           >
@@ -87,6 +137,16 @@ export default function MovementsView() {
           </button>
         </div>
       </div>
+      {exportResult?.type === "saved" && (
+        <p role="status" className="export-result">
+          CSV guardado en {exportResult.path}
+        </p>
+      )}
+      {exportResult?.type === "error" && (
+        <p role="alert" className="export-result">
+          {exportResult.text}
+        </p>
+      )}
       <LoadState
         status={state.status}
         error={state.status === "error" ? errorMessage(state.error) : undefined}
@@ -95,7 +155,7 @@ export default function MovementsView() {
         {data && data.movements.length > 0 && (
           <MovementFilters
             filters={filters}
-            onChange={setFilters}
+            onChange={onFiltersChange}
             movements={data.movements}
             accounts={accounts}
             categories={categories}
