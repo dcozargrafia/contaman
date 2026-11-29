@@ -62,24 +62,23 @@ beforeEach(() => {
   ]);
 });
 
-it("opens on the accounts view and marks it as the current section", async () => {
+it("opens on Inicio and marks it as the current section", async () => {
   render(<App />);
 
   expect(
-    screen.getByRole("heading", { name: "Cuentas", level: 1 }),
+    screen.getByRole("heading", { name: "Inicio", level: 1 }),
   ).toBeTruthy();
   expect(
-    screen
-      .getByRole("button", { name: "Cuentas" })
-      .getAttribute("aria-current"),
+    screen.getByRole("button", { name: "Inicio" }).getAttribute("aria-current"),
   ).toBe("page");
-  expect(await screen.findByText("Ahorro")).toBeTruthy();
+  // Inicio shows no balances: the accounts load only when their view opens (R50).
+  expect(screen.queryByText("Ahorro")).toBeNull();
 });
 
-it("navigates between the five sections from the sidebar", async () => {
+it("navigates between the six sections from the sidebar", async () => {
   render(<App />);
   const nav = screen.getByRole("navigation", { name: "Secciones" });
-  expect(nav.querySelectorAll("button")).toHaveLength(5);
+  expect(nav.querySelectorAll("button")).toHaveLength(6);
 
   fireEvent.click(screen.getByRole("button", { name: "Categorías" }));
   expect(
@@ -119,6 +118,9 @@ it("shows a fixed warning on every view while no backup folder is chosen", async
 it("takes the user to Copias from the warning", async () => {
   vi.mocked(api.backupStatus).mockResolvedValue(noFolder);
   render(<App />);
+  // The banner is in the views other than Inicio, which carries the same warning in its
+  // status panel instead.
+  fireEvent.click(screen.getByRole("button", { name: "Cuentas" }));
 
   fireEvent.click(await screen.findByRole("button", { name: "Ir a Copias" }));
 
@@ -132,6 +134,7 @@ it("takes the user to Copias from the warning", async () => {
 
 it("shows no warning when a backup folder is chosen", async () => {
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Cuentas" }));
   await screen.findByText("Ahorro");
 
   expect(screen.queryByText(WARNING)).toBeNull();
@@ -143,6 +146,7 @@ it("shows the warning even when the database failed to open", async () => {
     new api.ApiError("startup_failed", "boom"),
   );
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Cuentas" }));
 
   expect(await screen.findByText(WARNING)).toBeTruthy();
   expect((await screen.findByRole("alert")).textContent).toContain(
@@ -158,6 +162,7 @@ it("hides the warning as soon as a folder is chosen", async () => {
     return Promise.resolve(chosen);
   });
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Cuentas" }));
   fireEvent.click(await screen.findByRole("button", { name: "Ir a Copias" }));
 
   fireEvent.click(

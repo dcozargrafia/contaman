@@ -1,0 +1,10 @@
+{
+  "title": "contaman — Inicio",
+  "brief": "Tres direcciones visuales para la vista Inicio de contaman (app de escritorio local, ventana ~1000×700, interfaz en español): acciones rápidas, aviso de actualización y estado de las copias, con el nombre de la app, la fecha de hoy y la versión, y sin ningún saldo ni importe. Misma paleta, tipografía y convenciones de accesibilidad que design/v1-views/01-sidebar-ledger.html; sin estilos inline ni recursos externos en la implementación.",
+  "feature": "odd/tasks/contaman-inicio.md",
+  "artboards": [
+    { "file": "01-saludo-minimal.html", "title": "Saludo y acciones grandes", "tradeoff": "Lo más simple y directo: saludo, una fila de cuatro botones grandes y los avisos apilados; muy legible, pero con cuatro botones por fila los textos largos («Ver movimientos del mes») quedan apretados y no hay jerarquía entre acciones y estado.", "width": 1000, "height": 700 },
+    { "file": "02-dos-columnas.html", "title": "Acciones y estado en dos columnas", "tradeoff": "Separa lo que se hace de lo que se informa: baldosas con descripción a la izquierda y un panel «Estado» a la derecha; más claro y escalable, pero ocupa más ancho, deja menos espacio para crecer en acciones y el aviso de copias sin carpeta compite menos que un banner a todo el ancho.", "width": 1000, "height": 700 },
+    { "file": "03-fecha-lista-franja.html", "title": "Fecha grande, acciones en lista y franja de estado", "tradeoff": "La fecha como titular y las acciones como lista tipo menú con su descripción y el atajo N visible; los avisos bajan a una franja de estado al pie. Es el más compacto y el más rápido de leer con teclado, pero las acciones pesan menos como botonera y el estado puede pasar desapercibido.", "width": 1000, "height": 700 }
+  ]
+}

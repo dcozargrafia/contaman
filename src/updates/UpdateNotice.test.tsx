@@ -105,7 +105,7 @@ describe("update notice", () => {
     );
     render(<App />);
     await vi.waitFor(() => expect(api.checkUpdate).toHaveBeenCalledTimes(1));
-    await screen.findByRole("heading", { name: "Cuentas", level: 1 });
+    await screen.findByRole("heading", { name: "Inicio", level: 1 });
 
     expect(screen.queryByText(/Hay una nueva versión/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -116,7 +116,7 @@ describe("update notice", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "Cuentas", level: 1 }),
+      screen.getByRole("heading", { name: "Inicio", level: 1 }),
     ).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Secciones" })).toBeTruthy();
     expect(screen.queryByText(/Hay una nueva versión/)).toBeNull();

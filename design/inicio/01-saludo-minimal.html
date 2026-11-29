@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>contaman · Inicio · Saludo y acciones grandes</title><style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+:root{--bg:#f4f5f7;--surface:#fff;--ink:#1c2430;--mute:#566273;--line:#dde1e7;--accent:#0b6e6e;--accent-ink:#fff;--pos:#14703a;--neg:#a32a2a;--side:#17212b;--side-ink:#d6dde6;--soft:#e7f1f1;--warn:#6b5200;--warnbg:#fff4cf;--focus:#f5b83d}
+@media (prefers-color-scheme:dark){:root{--bg:#10151b;--surface:#18202a;--ink:#e6ebf1;--mute:#9aa7b6;--line:#2a3441;--accent:#4fc0bd;--accent-ink:#06201f;--pos:#5fcf8c;--neg:#ff8d8d;--side:#0b0f14;--soft:#1b2d2f;--warn:#f3d57a;--warnbg:#3a3010}}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+h1{font-size:1.9rem;margin:0;letter-spacing:-.01em}
+h2{font-size:.95rem;margin:0 0 10px}
+h3{font-size:1rem;margin:0 0 3px}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:var(--side);color:var(--side-ink);padding:18px 12px;display:flex;flex-direction:column;gap:6px}
+.brand{font-weight:700;font-size:1.1rem;color:#fff;padding:4px 10px 16px;letter-spacing:.02em}
+.side button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 10px;border-radius:6px;display:block;color:var(--side-ink)}
+.side button:hover{background:rgba(255,255,255,.08)}
+.side button[aria-current=page]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.side .foot{margin-top:auto;font-size:.75rem;opacity:.8;padding:10px;display:grid;gap:2px}
+.side button:focus-visible,.btn:focus-visible,.quick:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+main{padding:32px 36px 44px;max-width:960px;display:flex;flex-direction:column;gap:28px}
+.eyebrow{margin:0 0 4px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.date{margin:6px 0 0;color:var(--mute);font-size:1rem}
+.quickrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.quick{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:20px;min-height:108px;padding:16px;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-weight:600}
+.quick:hover{border-color:var(--accent)}
+.quick.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.q-hint{font-weight:400;font-size:.8rem;opacity:.9}
+kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--mute)}
+.quick.primary kbd{border-color:currentColor;background:transparent;color:inherit}
+.saved{align-self:flex-start;margin:14px 0 0;padding:8px 12px;border-radius:8px;background:var(--soft);color:var(--accent);font-size:.9rem;font-weight:600}
+.stack{display:grid;gap:12px}
+.state-note{margin:4px 0 -4px;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.notice{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px}
+.notice-text{min-width:0}
+.notice p{margin:0;color:var(--mute);font-size:.9rem}
+.notice-actions{display:flex;gap:8px;flex-shrink:0}
+.notice.update{border-left:4px solid var(--accent)}
+.notice.warn{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+.notice.warn p{color:inherit;opacity:.92}
+.btn{cursor:pointer;min-height:36px;padding:6px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.sm{min-height:30px;padding:3px 10px;font-size:.85rem}
+.hint{color:var(--mute);font-size:.8rem}
+@media (prefers-reduced-motion:no-preference){.btn,.quick{transition:background-color .12s,border-color .12s}}
+@media (max-width:900px){.quickrow{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{flex-direction:row;flex-wrap:wrap;align-items:center}.side .foot{display:none}.brand{padding:4px 10px}main{padding:16px}.notice{flex-wrap:wrap}}
+</style></head>
+<body>
+<div class="app">
+<nav class="side" aria-label="Secciones">
+<div class="brand">contaman</div>
+<button type="button" aria-current="page">Inicio</button>
+<button type="button">Cuentas</button>
+<button type="button">Movimientos</button>
+<button type="button">Resumen mensual</button>
+<button type="button">Categorías</button>
+<button type="button">Copias</button>
+<div class="foot"><div>Datos locales · EUR</div><div>N: nuevo gasto</div><div>contaman 1.3.0</div></div>
+</nav>
+
+<main>
+<header>
+<p class="eyebrow">contaman</p>
+<h1>Buenos días</h1>
+<p class="date">domingo, 29 de noviembre</p>
+</header>
+
+<section aria-labelledby="h-acciones">
+<h2 id="h-acciones">Acciones rápidas</h2>
+<div class="quickrow">
+<button class="quick primary" type="button">
+<span class="q-label">Nuevo gasto</span>
+<span class="q-hint">Atajo <kbd>N</kbd></span>
+</button>
+<button class="quick" type="button">
+<span class="q-label">Nuevo ingreso</span>
+</button>
+<button class="quick" type="button">
+<span class="q-label">Nueva transferencia</span>
+</button>
+<button class="quick" type="button">
+<span class="q-label">Ver movimientos del mes</span>
+</button>
+</div>
+<p class="saved" role="status">Gasto guardado</p>
+</section>
+
+<section aria-labelledby="h-avisos">
+<h2 id="h-avisos">Avisos</h2>
+<div class="stack">
+<div class="card notice update">
+<div class="notice-text">
+<h3>Hay una nueva versión 1.3.1</h3>
+<p>Se instala sin cerrar la app y se abre sola al terminar.</p>
+</div>
+<div class="notice-actions">
+<button class="btn primary" type="button">Actualizar ahora</button>
+<button class="btn" type="button">Más tarde</button>
+</div>
+</div>
+
+<p class="hint state-note">Copias de seguridad · estado normal</p>
+<div class="card notice">
+<div class="notice-text">
+<h3>Copias de seguridad al día</h3>
+<p>Última copia: hoy, 09:12</p>
+</div>
+<div class="notice-actions"><button class="btn sm" type="button">Ver copias</button></div>
+</div>
+
+<p class="hint state-note">Copias de seguridad · sin carpeta elegida</p>
+<div class="card notice warn" role="alert">
+<div class="notice-text">
+<h3>No has elegido carpeta de copias</h3>
+<p>Elige una carpeta para que contaman guarde una copia cada día.</p>
+</div>
+<div class="notice-actions"><button class="btn sm" type="button">Elegir carpeta</button></div>
+</div>
+</div>
+</section>
+</main>
+</div>
+</body></html>

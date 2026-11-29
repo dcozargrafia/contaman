@@ -147,15 +147,24 @@ Common fields: date, amount (integer cents, EUR), optional note. The amount is a
 - **R47.** When the app starts, it checks GitHub Releases for a version newer than the running one. If there is one, it shows a notice with the choices "Actualizar ahora" and "Más tarde". If there is none, or the check fails, the app works as usual and shows no error that blocks it.
 - **R48.** The app never installs an update by itself: it installs only after the user chooses "Actualizar ahora". Updates are signed with the project's own key pair; the app installs only an update whose signature verifies. The private key is never in the repository.
 
+**Start view (Inicio)**
+
+- **R49.** Inicio is the first item of the sidebar and the view the app opens on. It shows the app name, today's local date written out in Spanish and the quick actions: _Nuevo gasto_ (with the `N` hint of R35), _Nuevo ingreso_, _Nueva transferencia_ and _Ver movimientos del mes_. The first three open the movement form of their type: _Nuevo gasto_ with the defaults of R35 and R37 (today's local date and the last account used), the other two with the form's own defaults. _Ver movimientos del mes_ opens Movimientos (R32–R33) with only the month filter set to the current local month.
+- **R50.** Inicio never shows balances, amounts, account figures or movement details. It makes no request for accounts, balances, movements or the monthly summary, and loads the accounts and categories the movement form needs only after the user chooses an action.
+- **R51.** After saving from a quick action of Inicio the app stays on Inicio and shows a short confirmation that does not include the amount.
+- **R52.** Inicio has a "Estado" panel with the update notice of R47–R48, which is shown only there and not as a banner in the other views, and the backup status: the state of the last automatic backup (R22), or the warning of R25 with a way to choose the folder (R23). Every other view keeps showing the fixed warning of R25 while no folder is chosen. The version of R45 stays in the sidebar foot.
+- **R53.** The `N` shortcut (R35–R36) keeps working from every view, Inicio included.
+
 ## 5. Screens / views (functional level)
 
+- **Inicio (start view), first in the sidebar and the view the app opens on:** the app name, today's local date written out in Spanish, the quick actions of R49 and a "Estado" panel with the update notice and the backup status (R49–R53). It never shows balances, amounts or movement details (R50).
 - **Accounts view:** list of accounts with their current balances; create, edit, archive, and unarchive accounts. Account editing is confirmed.
 - **Categories management:** create, edit, archive, and unarchive categories.
 - **Movements list:** list of movements with create, edit, and delete. Since v1.2 it also has the filters of R32–R34 (month, account, category, type and text, combinable, reset when leaving the view) and the `N` quick entry of R35–R37. Since v1.3 it also has a button to export what it shows to CSV (R41–R42), it can open already filtered by month and category from the summary (R43), and saving with `N` keeps its filters (R44).
 - **Monthly summary:** summary for a selected month as described in R13–R15. Since v1.3, choosing a category opens Movimientos filtered by that month and category (R43).
 - **Account statement (v1.2):** opened from the accounts view for one account, active or archived. It shows the account's name and the lines of R28–R31: date, type, the other account for a transfer, the concepto (the movement note), the amount with its sign and the balance after the line, starting from the opening balance. The user can go back to the accounts view.
-- **Copias (backups) view:** choose the backup folder, see the available backups, and restore one after confirming (R23, R26). While no folder is chosen, the fixed warning of R25 is visible in the app.
-- **Version and updates (v1.3):** the app version is visible in the UI (R45). On start, when a newer version exists, a notice offers "Actualizar ahora" or "Más tarde" (R47–R48).
+- **Copias (backups) view:** choose the backup folder, see the available backups, and restore one after confirming (R23, R26). While no folder is chosen, the fixed warning of R25 is visible in the app: inside Inicio's status panel and as a banner at the top of every other view (R52).
+- **Version and updates (v1.3):** the app version is visible in the UI (R45). On start, when a newer version exists, a notice in Inicio's status panel offers "Actualizar ahora" or "Más tarde" (R47–R48, R52).
 
 No further UI details are specified in v1.
 
@@ -210,6 +219,12 @@ Shipped. Merged in PR #7. Rules R38–R48.
 - **Rename this specification** so it no longer reads as v1-only (title and file name, e.g. `docs/spec.md`). The rename happens in v1.3.
 - **Versions and GitHub releases:** version numbers in the app, a changelog, and the `.dmg` attached to each release.
 - **Automatic updates:** the app checks GitHub Releases for a newer version and installs it after the user confirms, using `tauri-plugin-updater` with its own signing key pair (the private key lives only in the CI secrets, never in the repository). Requires making the GitHub repository public, decided by Dani for v1.3; before that, review the git history for secrets and what becomes public.
+
+### Inicio — start view (in progress)
+
+In progress (branch feat/inicio). Rules R49–R53.
+
+- **A start view that shows no amounts:** the app opens on Inicio, with quick actions (new gasto, new ingreso, new transferencia and the movements of the current month) and one status panel for the update notice and the backups, so opening the app never shows balances.
 
 ### v1.4 — MCP server
 

@@ -17,7 +17,7 @@ import { useSubmit } from "../shared/useSubmit";
 /** A stored movement Dani can edit: every kind but `ajuste` (R19). */
 export type EditableMovement = Movement & { kind: MovementInput["kind"] };
 
-type MovementType = MovementInput["kind"]["type"];
+export type MovementType = MovementInput["kind"]["type"];
 
 const TYPES: { value: MovementType; label: string }[] = [
   { value: "gasto", label: "Gasto" },
@@ -98,11 +98,14 @@ export default function MovementFormDialog({
   movement,
   accounts,
   categories,
+  initialType = "gasto",
   quickEntry,
   onClose,
   onSaved,
 }: {
   movement?: EditableMovement;
+  /** The type a new movement starts as (Inicio's quick actions, R49); an edit keeps its own. */
+  initialType?: MovementType;
   /** Opened by the `N` shortcut: preselects the last account used, or none (R37). */
   quickEntry?: { lastAccountId: number | undefined };
   accounts: Account[];
@@ -133,11 +136,11 @@ export default function MovementFormDialog({
     return String((kept ?? options.find((c) => !c.archived))?.id ?? "");
   }
 
-  const initialType = movement?.kind.type ?? "gasto";
+  const firstType = movement?.kind.type ?? initialType;
   const initialAccount = quickEntry
     ? String(quickEntry.lastAccountId ?? "")
     : original.account || String(activeAccounts[0]?.id ?? "");
-  const [type, setType] = useState<MovementType>(initialType);
+  const [type, setType] = useState<MovementType>(firstType);
   const [date, setDate] = useState(movement?.date ?? todayIso());
   const [amount, setAmount] = useState(
     movement ? centsToInput(movement.amount) : "",
@@ -150,7 +153,7 @@ export default function MovementFormDialog({
         activeAccounts.find((a) => String(a.id) !== initialAccount)?.id ?? "",
       ),
   );
-  const [category, setCategory] = useState(defaultCategory(initialType));
+  const [category, setCategory] = useState(defaultCategory(firstType));
   const { error, setError, pending, run } = useSubmit();
 
   function changeType(next: MovementType) {

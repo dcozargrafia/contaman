@@ -272,6 +272,22 @@ describe("MovementsView", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("opens a new movement as a gasto with the first account and expense category", async () => {
+    const dialog = await openNewForm();
+
+    expect(
+      (within(dialog).getByLabelText("Gasto") as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(
+      (within(dialog).getByLabelText("Cuenta") as HTMLSelectElement)
+        .selectedOptions[0]?.textContent,
+    ).toBe("Cuenta corriente");
+    expect(
+      (within(dialog).getByLabelText("Categoría") as HTMLSelectElement)
+        .selectedOptions[0]?.textContent,
+    ).toBe("Alimentación");
+  });
+
   it("creates an income with an income category and no note", async () => {
     const dialog = await openNewForm();
 

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  chooseBackupFolder,
   type AutomaticBackup,
   type BackupInfo,
   type BackupStatus,
@@ -11,6 +10,7 @@ import { FormError } from "../shared/FormParts";
 import type { Loaded } from "../shared/useLoad";
 import { LoadState } from "../shared/ViewParts";
 import RestoreBackupDialog from "./RestoreBackupDialog";
+import { useChooseFolder } from "./useChooseFolder";
 
 function automaticText(last: AutomaticBackup): string {
   switch (last.type) {
@@ -36,21 +36,7 @@ export default function BackupsView({
 }) {
   const [restoring, setRestoring] = useState<BackupInfo>();
   const [saved, setSaved] = useState<BackupInfo>();
-  const [chooseError, setChooseError] = useState<string>();
-  const [choosing, setChoosing] = useState(false);
-
-  async function chooseFolder() {
-    setChooseError(undefined);
-    setChoosing(true);
-    try {
-      // `null` means the picker was cancelled: nothing changed.
-      if (await chooseBackupFolder()) onChanged();
-    } catch (cause) {
-      setChooseError(errorMessage(cause));
-    } finally {
-      setChoosing(false);
-    }
-  }
+  const { choose, error: chooseError, choosing } = useChooseFolder(onChanged);
 
   function restored(savedCopy: BackupInfo) {
     setRestoring(undefined);
@@ -69,7 +55,7 @@ export default function BackupsView({
             type="button"
             className="btn primary"
             disabled={choosing}
-            onClick={() => void chooseFolder()}
+            onClick={choose}
           >
             {data?.folder ? "Cambiar carpeta" : "Elegir carpeta"}
           </button>
