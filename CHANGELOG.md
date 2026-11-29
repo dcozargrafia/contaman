@@ -4,6 +4,12 @@ All notable changes to contaman are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-11-29
+
+### Changed
+
+- Documentation: the repository now carries the conventions the code follows — `docs/code-style.md` (TypeScript, React, CSS, Rust, tests, language, spec first) and `design/system.md` (colour tokens, type, components, hard rules) — and `CONTRIBUTING.md` points to both.
+
 ## [1.4.0] - 2026-11-29
 
 ### Added

@@ -379,7 +379,7 @@ dependencies = [
 
 [[package]]
 name = "contaman"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "chrono",
  "contaman-core",
@@ -394,7 +394,7 @@ dependencies = [
 
 [[package]]
 name = "contaman-core"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "chrono",
  "rusqlite",
