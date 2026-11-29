@@ -298,6 +298,23 @@ mod tests {
     }
 
     #[test]
+    fn a_name_of_only_combining_marks_is_rejected_and_changes_nothing() {
+        let (_dir, mut db) = open_temp();
+        let id = db.create_account("Bank", 5).unwrap().id;
+        let before = db.list_accounts(Listing::All).unwrap();
+
+        for name in ["\u{0301}", " \u{0301}\u{0308} ", "\u{0303}"] {
+            assert!(matches!(db.create_account(name, 1), Err(Error::EmptyName)));
+            assert!(matches!(
+                db.edit_account(id, name, 1),
+                Err(Error::EmptyName)
+            ));
+        }
+
+        assert_eq!(db.list_accounts(Listing::All).unwrap(), before);
+    }
+
+    #[test]
     fn an_unknown_account_id_is_not_found() {
         let (_dir, mut db) = open_temp();
 

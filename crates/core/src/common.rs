@@ -16,11 +16,12 @@ pub enum Listing {
     All,
 }
 
-/// Trims surrounding whitespace and rejects a name left empty. The trimmed text is what is
-/// stored; `name_key` takes care of letter case and accents.
+/// Trims surrounding whitespace and rejects a name left empty, or whose comparison key is
+/// empty (only combining marks, R38: it looks empty and every such name would collide). The
+/// trimmed text is what is stored; `name_key` takes care of letter case and accents.
 pub(crate) fn normalize_name(name: &str) -> Result<&str, Error> {
     let trimmed = name.trim();
-    if trimmed.is_empty() {
+    if trimmed.is_empty() || name_key(trimmed).is_empty() {
         Err(Error::EmptyName)
     } else {
         Ok(trimmed)

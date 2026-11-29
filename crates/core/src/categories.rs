@@ -351,6 +351,26 @@ mod tests {
     }
 
     #[test]
+    fn a_name_of_only_combining_marks_is_rejected_and_changes_nothing() {
+        let (_dir, mut db) = open_temp();
+        let id = db
+            .create_category("Food", CategoryKind::Expense)
+            .unwrap()
+            .id;
+        let before = db.list_categories(Listing::All, None).unwrap();
+
+        for name in ["\u{0301}", " \u{0301}\u{0308} ", "\u{0303}"] {
+            assert!(matches!(
+                db.create_category(name, CategoryKind::Income),
+                Err(Error::EmptyName)
+            ));
+            assert!(matches!(db.edit_category(id, name), Err(Error::EmptyName)));
+        }
+
+        assert_eq!(db.list_categories(Listing::All, None).unwrap(), before);
+    }
+
+    #[test]
     fn an_unknown_category_id_is_not_found() {
         let (_dir, mut db) = open_temp();
 
