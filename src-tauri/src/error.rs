@@ -35,6 +35,26 @@ impl ApiError {
         Self::new("settings_io", "the settings could not be saved")
     }
 
+    /// The copy of the database made before migrating it failed, so the data was not touched
+    /// (R57). The detail (it can name paths) stays in the log; the UI has its own text.
+    pub fn premigration_backup(detail: &dyn std::fmt::Display) -> Self {
+        eprintln!("contaman: cannot copy the database before migrating: {detail}");
+        Self::new(
+            "premigration_backup",
+            "the database could not be copied before migrating",
+        )
+    }
+
+    /// A migration failed after its pre-migration copy was saved (R57); the detail stays in
+    /// the log and the UI says the copy exists.
+    pub fn migration_failed(detail: &dyn std::fmt::Display) -> Self {
+        eprintln!("contaman: cannot migrate the database: {detail}");
+        Self::new(
+            "migration_failed",
+            "the database could not be migrated; a copy was saved before migrating",
+        )
+    }
+
     /// The exported file could not be written; the detail (it can name the path) stays in the log.
     pub fn export_io(detail: &std::io::Error) -> Self {
         eprintln!("contaman: cannot write the export: {detail}");
@@ -92,6 +112,8 @@ impl From<CoreError> for ApiError {
                     "the backup folder could not be read or written",
                 );
             }
+            CoreError::PreMigrationBackup(detail) => return Self::premigration_backup(detail),
+            CoreError::MigrationFailed(detail) => return Self::migration_failed(detail),
         };
         Self::new(code, error.to_string())
     }

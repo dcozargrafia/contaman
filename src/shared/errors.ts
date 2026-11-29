@@ -33,6 +33,10 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   update_check: "No se pudo comprobar si hay una versión nueva",
   update_install:
     "No se pudo instalar la actualización. Inténtalo de nuevo más tarde",
+  premigration_backup:
+    "No se pudo hacer la copia de seguridad antes de actualizar la base de datos, así que no se ha cambiado nada. Comprueba que queda espacio en el disco y vuelve a abrir contaman",
+  migration_failed:
+    "No se pudo actualizar la base de datos. Antes se guardó una copia de tus datos junto a la base de datos, así que no se ha perdido nada: cierra contaman y vuelve a abrirlo",
   startup_failed:
     "La base de datos no se pudo abrir. Cierra contaman y vuelve a abrirlo",
   internal: "Error interno. Inténtalo de nuevo",

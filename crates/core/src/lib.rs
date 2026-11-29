@@ -7,6 +7,7 @@ mod categories;
 mod common;
 mod database;
 mod movements;
+mod premigration;
 mod statement;
 mod summary;
 

@@ -141,6 +141,8 @@ export type ApiErrorCode =
   | "export_io"
   | "update_check"
   | "update_install"
+  | "premigration_backup"
+  | "migration_failed"
   | "startup_failed"
   | "internal"
   // Not sent by Rust: the failure did not come from a contaman command.

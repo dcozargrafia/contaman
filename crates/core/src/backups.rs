@@ -60,6 +60,16 @@ fn file_name(date: &str, sequence: u32) -> String {
     }
 }
 
+/// Copies `source` into a new file at `destination` with SQLite's online backup, leaving one
+/// self-contained file (no -wal/-shm beside it) that is easy to sync or move (R27). Shared by
+/// the daily backups and the copy made before migrating (R55).
+pub(crate) fn copy_connection(source: &Connection, destination: &Path) -> Result<(), Error> {
+    let mut target = Connection::open(destination)?;
+    Backup::new(source, &mut target)?.run_to_completion(PAGES_PER_STEP, Duration::ZERO, None)?;
+    target.pragma_update(None, "journal_mode", "DELETE")?;
+    Ok(())
+}
+
 /// Lists the backups contaman made in `folder`, newest first. Other files are ignored.
 pub fn list_backups(folder: impl AsRef<Path>) -> Result<Vec<BackupInfo>, Error> {
     let mut found = Vec::new();
@@ -151,15 +161,7 @@ impl Database {
     }
 
     fn copy_to(&self, destination: &Path) -> Result<(), Error> {
-        let mut target = Connection::open(destination)?;
-        Backup::new(&self.conn, &mut target)?.run_to_completion(
-            PAGES_PER_STEP,
-            Duration::ZERO,
-            None,
-        )?;
-        // A single self-contained file (no -wal/-shm beside it), easy to sync or move.
-        target.pragma_update(None, "journal_mode", "DELETE")?;
-        Ok(())
+        copy_connection(&self.conn, destination)
     }
 
     /// Makes today's backup unless one for `today` already exists in `folder` (R22), then
