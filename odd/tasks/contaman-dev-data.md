@@ -18,3 +18,4 @@ Branch chore/dev-data, worktree ../contaman-wt/dev-data.
 - **L1** (user, 2026-11-29, backlog and parallel work): "todas del 1 al 5"; "dale" to batch 1 with subagents in worktrees.
 - **L2** (user, earlier): "apúntalo para hacerlo después" — when the parent found that tauri dev used the real database.
 - **L3** (user, seed): "Sí, con datos de ejemplo (Recomendado)".
+- **L4** Independent verifier: guard gap — a not-yet-existing child of a symlink to the real folder passed the guard and could create files there (not delete). Fixed: resolve the deepest existing ancestor; refuse a contaman.db symlink into the real folder.

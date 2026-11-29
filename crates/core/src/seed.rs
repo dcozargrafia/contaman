@@ -10,6 +10,7 @@
 //! data directory is refused before anything is created or deleted: a seed runs in
 //! development and must never touch the real data.
 
+use std::ffi::OsStr;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -163,21 +164,68 @@ fn data_dir() -> Result<PathBuf, SeedError> {
 /// Any component equal to [`REAL_IDENTIFIER`] counts, so a subfolder and a relative path that
 /// climbs out of it are caught too. The comparison ignores case because the macOS file
 /// systems do: `COM.CONTAMAN.APP` is the same folder as `com.contaman.app`. The resolved path
-/// is checked as well, so a symbolic link cannot lead into it unnoticed.
+/// is checked as well, so a symbolic link cannot lead into it unnoticed, and so is a database
+/// file that links into it.
 fn refuse_real_data(dir: &Path) -> Result<(), SeedError> {
-    let refused = |path: &Path| -> Result<(), SeedError> {
-        if is_real_data(path) {
-            Err(SeedError::RealDataDirectory(path.to_path_buf()))
-        } else {
-            Ok(())
+    for path in [dir.to_path_buf(), resolved(dir)] {
+        if is_real_data(&path) {
+            return Err(SeedError::RealDataDirectory(path));
         }
+    }
+    refuse_linked_database(dir)
+}
+
+/// Rejects a `contaman.db` that is a symbolic link whose target is in the installed app's data
+/// directory: the seed would write through the link into the real database even when its own
+/// folder is a development one.
+fn refuse_linked_database(dir: &Path) -> Result<(), SeedError> {
+    let path = dir.join(DB_FILE);
+    // `symlink_metadata` does not follow the link, so a missing file is not an error and a
+    // plain file cannot leave its folder.
+    let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+        return Ok(());
     };
-    refused(dir)?;
-    match dir.canonicalize() {
-        Ok(resolved) => refused(&resolved),
-        // A directory that does not exist yet cannot hold the real data; its parent is
-        // checked as part of the path itself.
-        Err(_) => Ok(()),
+    if !metadata.file_type().is_symlink() {
+        return Ok(());
+    }
+    let target = std::fs::read_link(&path)?;
+    // A relative target is relative to the folder that holds the link.
+    let target = if target.is_absolute() {
+        target
+    } else {
+        dir.join(target)
+    };
+    let found = resolved(&target);
+    if is_real_data(&target) || is_real_data(&found) {
+        return Err(SeedError::RealDataDirectory(found));
+    }
+    Ok(())
+}
+
+/// The path with every part that exists resolved and the parts that do not exist yet appended
+/// unchanged.
+///
+/// A plain `canonicalize` fails on a path that is missing, which would let a symbolic link to
+/// the real data directory accept a new child folder: the link is in the existing ancestor.
+fn resolved(path: &Path) -> PathBuf {
+    let mut existing = path;
+    let mut missing: Vec<&OsStr> = Vec::new();
+    loop {
+        if let Ok(found) = existing.canonicalize() {
+            return missing
+                .iter()
+                .rev()
+                .fold(found, |path, name| path.join(name));
+        }
+        match (existing.parent(), existing.file_name()) {
+            (Some(parent), Some(name)) => {
+                missing.push(name);
+                existing = parent;
+            }
+            // No part of it exists (a bare relative name, so the current directory is
+            // unreadable): the path itself is all there is to check.
+            _ => return path.to_path_buf(),
+        }
     }
 }
 
@@ -573,6 +621,69 @@ mod tests {
             assert!(matches!(error, SeedError::RealDataDirectory(_)), "{error}");
             assert!(!path.exists(), "nothing is created for a refused path");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_a_new_child_of_a_symlink_to_the_real_data_directory() {
+        use std::os::unix::fs::symlink;
+
+        let root = TempDir::new().unwrap();
+        let real = root.path().join(REAL_IDENTIFIER);
+        std::fs::create_dir_all(&real).unwrap();
+        let link = root.path().join("link");
+        symlink(&real, &link).unwrap();
+
+        let error = seed(&link.join("newsub"), TODAY, true).unwrap_err();
+
+        assert!(
+            matches!(&error, SeedError::RealDataDirectory(path)
+                if path.ends_with(Path::new(REAL_IDENTIFIER).join("newsub"))),
+            "{error}"
+        );
+        assert!(
+            !real.join("newsub").exists(),
+            "nothing is created in the real folder"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_a_database_file_that_links_into_the_real_data_directory() {
+        use std::os::unix::fs::symlink;
+
+        let root = TempDir::new().unwrap();
+        let real = root.path().join(REAL_IDENTIFIER);
+        std::fs::create_dir_all(&real).unwrap();
+        let real_db = real.join(DB_FILE);
+        Database::open(&real_db).unwrap();
+        let dir = dev_dir(&root);
+        std::fs::create_dir_all(&dir).unwrap();
+        symlink(&real_db, dir.join(DB_FILE)).unwrap();
+
+        let error = seed(&dir, TODAY, true).unwrap_err();
+
+        assert!(matches!(error, SeedError::RealDataDirectory(_)), "{error}");
+        assert!(
+            dir.join(DB_FILE).is_symlink(),
+            "the link is left alone: the guard refuses before any delete"
+        );
+        let db = Database::open(&real_db).unwrap();
+        assert!(
+            db.list_accounts(Listing::All).unwrap().is_empty(),
+            "the real database is untouched"
+        );
+    }
+
+    #[test]
+    fn a_sibling_whose_name_extends_the_real_identifier_is_allowed() {
+        let root = TempDir::new().unwrap();
+        let dir = root.path().join(format!("{REAL_IDENTIFIER}ation"));
+
+        let seeded = seed(&dir, TODAY, false).unwrap();
+
+        assert_eq!(seeded.database, dir.join(DB_FILE));
+        assert_eq!(seeded.accounts, 4);
     }
 
     #[test]
