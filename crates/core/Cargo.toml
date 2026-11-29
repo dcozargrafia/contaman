@@ -6,7 +6,10 @@ edition = "2024"
 
 [dependencies]
 # `bundled` compiles SQLite into the binary, so the app never depends on a system SQLite.
-rusqlite = { version = "0.43", features = ["bundled", "backup"] }
+# `fallible_uint`: 0.43 gated `ToSql`/`FromSql` for `usize` and `u64` behind this feature; the
+# `user_version` pragma reads and writes them. Without it those impls do not exist, so the flag
+# keeps the 0.37 behaviour (values above `i64::MAX` or negative fail with a conversion error).
+rusqlite = { version = "0.43", features = ["bundled", "backup", "fallible_uint"] }
 unicode-normalization = "0.1.26"
 
 [dev-dependencies]
