@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-dos-columnas.html",
+  "handoffs": {
+    "02-dos-columnas.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-11-29T18:12:49.609Z",
+      "startedAt": "2026-11-29T18:13:01.341Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/contaman-inicio.md",
+      "note": "Spec rules + implementation in the React app on branch feat/inicio"
+    }
+  }
+}

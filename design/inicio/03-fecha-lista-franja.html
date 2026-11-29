@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>contaman · Inicio · Fecha grande, acciones en lista y franja de estado</title><style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+:root{--bg:#f4f5f7;--surface:#fff;--ink:#1c2430;--mute:#566273;--line:#dde1e7;--accent:#0b6e6e;--accent-ink:#fff;--pos:#14703a;--neg:#a32a2a;--side:#17212b;--side-ink:#d6dde6;--soft:#e7f1f1;--warn:#6b5200;--warnbg:#fff4cf;--focus:#f5b83d}
+@media (prefers-color-scheme:dark){:root{--bg:#10151b;--surface:#18202a;--ink:#e6ebf1;--mute:#9aa7b6;--line:#2a3441;--accent:#4fc0bd;--accent-ink:#06201f;--pos:#5fcf8c;--neg:#ff8d8d;--side:#0b0f14;--soft:#1b2d2f;--warn:#f3d57a;--warnbg:#3a3010}}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+h1{font-size:2.1rem;margin:0;letter-spacing:-.02em;font-weight:700}
+h2{font-size:.95rem;margin:0}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:var(--side);color:var(--side-ink);padding:18px 12px;display:flex;flex-direction:column;gap:6px}
+.brand{font-weight:700;font-size:1.1rem;color:#fff;padding:4px 10px 16px;letter-spacing:.02em}
+.side button{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 10px;border-radius:6px;display:block;color:var(--side-ink)}
+.side button:hover{background:rgba(255,255,255,.08)}
+.side button[aria-current=page]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.side .foot{margin-top:auto;font-size:.75rem;opacity:.8;padding:10px;display:grid;gap:2px}
+.side button:focus-visible,.btn:focus-visible,.row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+main{padding:30px 34px 28px;max-width:960px;min-height:100vh;display:flex;flex-direction:column;gap:24px}
+.eyebrow{margin:0 0 6px;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.lead{margin:8px 0 0;color:var(--mute);font-size:1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.menu{list-style:none;margin:0;padding:0}
+.menu li+li .row{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;text-align:left;cursor:pointer;padding:14px 18px;background:transparent;border:0}
+.row:hover{background:var(--soft)}
+.row.primary{background:var(--soft);box-shadow:inset 4px 0 0 var(--accent)}
+.row-main{display:grid;gap:2px;min-width:0}
+.row-label{font-weight:600;font-size:1rem}
+.row-desc{font-size:.82rem;color:var(--mute)}
+.row-meta{display:flex;align-items:center;gap:10px;color:var(--mute);flex:none}
+.chev{font-size:1.1rem;line-height:1}
+kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--mute)}
+.footarea{margin-top:auto;display:grid;gap:10px}
+.state-note{margin:0;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.warnbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--warnbg);color:var(--warn);border:1px solid var(--warn);border-radius:8px}
+.warnbar p{margin:0;font-weight:600}
+.statusbar{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.statusrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 16px}
+.statusrow+.statusrow{border-top:1px solid var(--line)}
+.statusrow-main{display:flex;align-items:baseline;gap:12px;min-width:0}
+.status-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);flex:none;width:8.5rem}
+.status-value{font-weight:600}
+.statusrow.update{box-shadow:inset 4px 0 0 var(--accent)}
+.status-actions{display:flex;gap:8px;flex:none}
+.btn{cursor:pointer;min-height:34px;padding:5px 12px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.sm{min-height:30px;padding:3px 10px;font-size:.85rem}
+@media (prefers-reduced-motion:no-preference){.btn,.row{transition:background-color .12s,border-color .12s}}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{flex-direction:row;flex-wrap:wrap;align-items:center}.side .foot{display:none}.brand{padding:4px 10px}main{padding:16px;min-height:0}.statusrow{flex-wrap:wrap}.status-label{width:auto}}
+</style></head>
+<body>
+<div class="app">
+<nav class="side" aria-label="Secciones">
+<div class="brand">contaman</div>
+<button type="button" aria-current="page">Inicio</button>
+<button type="button">Cuentas</button>
+<button type="button">Movimientos</button>
+<button type="button">Resumen mensual</button>
+<button type="button">Categorías</button>
+<button type="button">Copias</button>
+<div class="foot"><div>Datos locales · EUR</div><div>N: nuevo gasto</div><div>contaman 1.3.0</div></div>
+</nav>
+
+<main>
+<header>
+<p class="eyebrow">contaman</p>
+<h1>domingo, 29 de noviembre</h1>
+<p class="lead">¿Qué quieres hacer?</p>
+</header>
+
+<section class="card" aria-labelledby="h-acciones">
+<h2 id="h-acciones" class="sr">Acciones rápidas</h2>
+<ul class="menu">
+<li>
+<button type="button" class="row primary">
+<span class="row-main">
+<span class="row-label">Nuevo gasto</span>
+<span class="row-desc">El atajo <kbd>N</kbd> lo abre desde cualquier vista</span>
+</span>
+<span class="row-meta" aria-hidden="true">›</span>
+</button>
+</li>
+<li>
+<button type="button" class="row">
+<span class="row-main">
+<span class="row-label">Nuevo ingreso</span>
+<span class="row-desc">Nómina, freelance u otros ingresos</span>
+</span>
+<span class="row-meta" aria-hidden="true">›</span>
+</button>
+</li>
+<li>
+<button type="button" class="row">
+<span class="row-main">
+<span class="row-label">Nueva transferencia</span>
+<span class="row-desc">Mueve dinero entre dos cuentas</span>
+</span>
+<span class="row-meta" aria-hidden="true">›</span>
+</button>
+</li>
+<li>
+<button type="button" class="row">
+<span class="row-main">
+<span class="row-label">Ver movimientos del mes</span>
+<span class="row-desc">La lista filtrada por el mes en curso</span>
+</span>
+<span class="row-meta" aria-hidden="true">›</span>
+</button>
+</li>
+</ul>
+</section>
+
+<div class="footarea">
+<p class="state-note">Copias de seguridad · sin carpeta elegida</p>
+<div class="warnbar" role="alert">
+<p>No has elegido carpeta de copias</p>
+<button class="btn sm" type="button">Elegir carpeta</button>
+</div>
+
+<p class="state-note">Estado · copias al día</p>
+<div class="statusbar" aria-label="Estado de la app">
+<div class="statusrow update">
+<div class="statusrow-main">
+<span class="status-label">Actualización</span>
+<span class="status-value">Hay una nueva versión 1.3.1</span>
+</div>
+<div class="status-actions">
+<button class="btn sm primary" type="button">Actualizar ahora</button>
+<button class="btn sm" type="button">Más tarde</button>
+</div>
+</div>
+<div class="statusrow">
+<div class="statusrow-main">
+<span class="status-label">Copias</span>
+<span class="status-value">Última copia: hoy, 09:12</span>
+</div>
+<div class="status-actions"><button class="btn sm" type="button">Ver copias</button></div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>
